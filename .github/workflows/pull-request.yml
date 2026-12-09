@@ -14,12 +14,12 @@ permissions:
 
 jobs:
   lint:
-    uses: tuna-os/bst-ci/.github/workflows/lint-bst.yml@e30b38485097050f41584940086e3923c44f97af  # main
+    uses: tuna-os/bst-ci/.github/workflows/lint-bst.yml@8c5259b5ab6c5aae9a3222d71d9002e75c1621a6  # main
     with:
       elements_roots: elements/custom elements/oci
 
   estimate:
-    uses: tuna-os/bst-ci/.github/workflows/estimate-build.yml@e30b38485097050f41584940086e3923c44f97af  # main
+    uses: tuna-os/bst-ci/.github/workflows/estimate-build.yml@8c5259b5ab6c5aae9a3222d71d9002e75c1621a6  # main
     permissions:
       contents: read
       actions: read
