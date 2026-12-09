@@ -16,7 +16,7 @@ Your repository holds only what you add. All of Bluefin comes in through one
 junction, [`elements/dakota.bst`](elements/dakota.bst). This junction points at
 a Dakota commit whose CI build passed, so Dakota's elements keep Dakota's
 cache keys. They download from Bluefin's public cache instead of building:
-about 1,170 of the 1,180 elements in the image.
+about 1,190 of the 1,210 elements in the image.
 
 ```
 elements/
@@ -25,8 +25,11 @@ elements/
   custom/files.bst        files/custom/ copied into the image as-is
   custom/os-release.bst   your image's name, URLs and update reference
   custom/fastfetch.bst    an example of a package built from source
+  custom/signing.bst      opt-in: installed systems check your cosign key
   oci/                    image assembly, adapted from Dakota's (leave as is)
 files/custom/             files for the image root (/usr, /etc)
+examples/desktops/        other desktops, ready to copy (docs/desktops.md)
+docs/                     guides: desktops, signing, live ISO
 ```
 
 ## Start
@@ -59,6 +62,9 @@ files/custom/             files for the image root (/usr, /etc)
 
 ## Guides
 
+- [Other desktops](docs/desktops.md): add a session next to GNOME (niri), or
+  replace GNOME (XFCE, KDE Plasma, COSMIC). Ready-to-copy elements are in
+  `examples/desktops/`.
 - [Sign the image with cosign](docs/signing.md): keyless signatures are on
   already; add your own key so installed systems check it before they update.
 - [Live ISO and installer](docs/iso.md): `just iso` makes a bootable ISO with
@@ -119,12 +125,15 @@ The first build downloads about 28 GB from the caches. Keep about 80 GB free.
 ## Keep the cache working
 
 Dakota's elements come from the cache only while their cache keys stay the
-same as in Dakota's own build. These changes give Dakota's elements new
-keys, so you build them yourself:
+same as in Dakota's own build.
 
-- an `overrides:` or other `config:` change in `elements/dakota.bst`;
-- an option value other than Dakota's default (`gaming`, `x86_64_v3`, ...);
-- a junction or patch of your own for gnome-build-meta or freedesktop-sdk.
+- **An option value other than Dakota's default** (`gaming`, `x86_64_v3`,
+  ...) re-keys almost all of Dakota, and you build Bluefin yourself (hours).
+- **A junction or patch of your own for gnome-build-meta or
+  freedesktop-sdk** does the same.
+- **An override in `elements/dakota.bst`** re-keys only the element it
+  replaces and the elements that depend on it. Override elements near the
+  top, where only stacks depend on them, and the cost is minutes.
 
 The template already has one override: `custom/os-release.bst` replaces
 Bluefin's os-release, because Bluefin's update tools read the image reference
@@ -134,11 +143,6 @@ the stacks. They take minutes, with no compiling.
 Elements that you add on top never change Dakota's keys. If you need a
 change in Bluefin itself, propose it to
 [projectbluefin/dakota](https://github.com/projectbluefin/dakota).
-
-To replace a whole desktop (XFCE, KDE, COSMIC, ...), see how
-[Brussels](https://github.com/tuna-os/brussels) and
-[Tromsø](https://github.com/tuna-os/tromso) do it. These repositories follow
-Dakota's junctions instead of junctioning Dakota.
 
 ## CI
 

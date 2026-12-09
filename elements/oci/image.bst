@@ -1,6 +1,7 @@
 # The final image: oci/image-base.bst plus Dakota's boot layer (kernel,
 # modules, initramfs) as one top layer, as Dakota's oci/bluefin.bst does.
-# The boot layer comes from Dakota unchanged, so it comes from the cache.
+# The boot layer is Dakota's. The os-release override re-keys its
+# initramfs, so it is assembled again, but nothing in it compiles.
 kind: script
 
 build-depends:
