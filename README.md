@@ -175,6 +175,14 @@ The first build downloads about 28 GB. Have about 80 GB free.
   `elements/dakota.bst` to Dakota's newest green commit. Merge it to rebuild
   on the new Bluefin. To do the same by hand: `just update-dakota`.
 - **Build the image** also runs daily, so you pick up security fixes.
+- **Update bst-ci** runs weekly and opens a pull request that moves the
+  shared CI workflows to [tuna-os/bst-ci](https://github.com/tuna-os/bst-ci)'s
+  newest commit. A pull request that changes workflow files needs a token
+  with workflow access, so this one only works once you add a `BOT_TOKEN`
+  secret: a fine-grained token for this repository with **Contents**,
+  **Pull requests** and **Workflows** set to read and write. By hand:
+  `just update-bst-ci`.
+- **Dependabot** opens a weekly pull request for the other GitHub Actions.
 
 > [!WARNING]
 > Don't run `bst source track dakota.bst`. It can land on a commit Dakota's
@@ -210,6 +218,7 @@ Bluefin itself, send it to
 | `build.yml` | push to main, daily, manual | build, export, chunkify, push to GHCR, sign |
 | `pull-request.yml` | pull requests | lint `.bst` files, comment with a build estimate |
 | `update-dakota.yml` | weekly, manual | pull request that moves the Dakota junction |
+| `update-bst-ci.yml` | weekly, manual | pull request that moves the bst-ci pins (needs `BOT_TOKEN`) |
 | `build-iso.yml` | after a build on main, manual | live ISO, QEMU boot test, push to `ghcr.io/<owner>/<image>/live-iso` |
 
 `build.yml` only builds elements that no public cache has. It spreads them

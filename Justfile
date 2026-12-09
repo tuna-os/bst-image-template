@@ -187,6 +187,12 @@ dakota-tools:
 update-dakota:
     scripts/update-dakota.sh
 
+# Needs the gh CLI. Dependabot updates the other GitHub Actions.
+# Move the tuna-os/bst-ci pins to bst-ci's newest main commit
+[group('dev')]
+update-bst-ci:
+    scripts/update-bst-ci.sh
+
 # ── Test ──────────────────────────────────────────────────────────────
 # Lint the exported image with bootc's own checks
 [group('test')]
