@@ -201,3 +201,6 @@ lint image_ref=("localhost/" + image_name + ":" + image_tag):
 [group('dev')]
 clean:
     rm -rf .build-out .build-ownership .build-ownership-source .bst logs
+
+# Live ISO recipes (docs/iso.md)
+import "iso.justfile"

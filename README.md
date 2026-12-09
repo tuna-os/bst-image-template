@@ -47,7 +47,8 @@ files/custom/             files for the image root (/usr, /etc)
 
 4. The push starts **Build the image**. When it finishes, the image is at
    `ghcr.io/<owner>/<image>:latest` and has a keyless cosign signature.
-   Switch a Bluefin or other bootc machine to it:
+   Switch a Bluefin or other bootc machine to it, or install it on a new
+   machine from the [live ISO](docs/iso.md):
 
    ```sh
    sudo bootc switch ghcr.io/<owner>/<image>:latest
@@ -55,6 +56,13 @@ files/custom/             files for the image root (/usr, /etc)
 
    The first push to GHCR makes the package private. To make it public, open
    the package settings on GitHub and change its visibility.
+
+## Guides
+
+- [Sign the image with cosign](docs/signing.md): keyless signatures are on
+  already; add your own key so installed systems check it before they update.
+- [Live ISO and installer](docs/iso.md): `just iso` makes a bootable ISO with
+  Bluefin's installer that installs your image.
 
 ## Add things
 
@@ -139,6 +147,7 @@ Dakota's junctions instead of junctioning Dakota.
 | `build.yml` | push to main, daily, manual | bst-ci's multi-runner build, export, chunkify, push to GHCR, keyless signature |
 | `pull-request.yml` | pull request | `.bst` lint and a build estimate comment |
 | `update-dakota.yml` | weekly, manual | a pull request that moves the Dakota junction |
+| `build-iso.yml` | after each image build on main, manual | live ISO, boot test in QEMU, ISO pushed to `ghcr.io/<owner>/<image>/live-iso` |
 
 `build.yml` builds only the elements that no public cache has. It splits
 them across parallel jobs and stores their caches on your GHCR, as
