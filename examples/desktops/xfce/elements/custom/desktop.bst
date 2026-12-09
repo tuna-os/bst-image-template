@@ -1,4 +1,4 @@
-# The desktop: XFCE on Wayland (the xfwl4 compositor) from tuna-os/brussels,
+# The desktop: XFCE on Wayland (the xfwl4 compositor) from tuna-os's XFCE image,
 # with GDM as the login screen.
 #
 # GDM draws its login screen with GNOME Shell, so the login screen keeps
@@ -10,7 +10,7 @@
 kind: stack
 
 depends:
-  - brussels.bst:xfce-linux/xfce-linux-cluster.bst
+  - xfce.bst:xfce-linux/xfce-linux-cluster.bst
 
   # The login screen
   - gnome-build-meta.bst:core/gdm.bst

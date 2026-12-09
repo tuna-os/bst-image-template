@@ -1,15 +1,16 @@
-# tuna-os/brussels (XFCE on Wayland, with the xfwl4 compositor), as a
-# junction: this image uses its XFCE elements and nothing else from it.
+# XFCE on Wayland (the xfwl4 compositor), from tuna-os's XFCE image
+# (github.com/tuna-os/brussels), as a junction: this image uses its XFCE
+# elements and nothing else from it.
 #
-# Brussels has its own freedesktop-sdk and gnome-build-meta junctions. The
-# overrides below replace them with this project's (Dakota's), so XFCE
+# That repository has its own freedesktop-sdk and gnome-build-meta
+# junctions. The overrides below replace them with this project's (Dakota's), so XFCE
 # builds against the same libraries as the rest of the image and the
-# image holds one copy of each. Brussels' elements then get new cache
+# image holds one copy of each. Its XFCE elements then get new cache
 # keys: you build XFCE (about 40 elements) yourself, but every
 # freedesktop-sdk and gnome-build-meta element still comes from the cache.
 #
 # To move it: change the commit in url, and put the new tarball's sha256 in
-# ref (`just bst source track brussels.bst` does both from track).
+# ref (`just bst source track xfce.bst` does both from track).
 kind: junction
 
 sources:

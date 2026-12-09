@@ -4,7 +4,7 @@
 # pkg-config for libdisplay-info >= 0.1.0, < 0.4.0. freedesktop-sdk and
 # gnome-build-meta both ship 0.4.0. So niri links this copy statically. It
 # installs to its own prefix and is a build dependency of niri only, so it
-# never reaches the image. The same fix as tuna-os/brussels'
+# never reaches the image. The same fix as tuna-os's XFCE image uses in its
 # xfce-linux/libdisplay-info-0.3-static.bst (for xfwl4).
 #
 # Drop this element when niri moves to libdisplay-info 0.4.

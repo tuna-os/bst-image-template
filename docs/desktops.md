@@ -98,8 +98,8 @@ compiles.
 
 ### Steps (XFCE example)
 
-The example is XFCE on Wayland (xfwl4) from
-[Brussels](https://github.com/tuna-os/brussels).
+The example is XFCE on Wayland (xfwl4), using the elements from
+[tuna-os's XFCE image](https://github.com/tuna-os/brussels).
 
 1. Copy the files:
 
@@ -115,8 +115,8 @@ The example is XFCE on Wayland (xfwl4) from
      (printing, power profiles, Xwayland).
    - `elements/custom/nothing.bst`: an empty stack, used to replace the
      other three.
-   - `elements/brussels.bst`: a junction to Brussels. It points Brussels'
-     freedesktop-sdk and gnome-build-meta junctions at this project's, so
+   - `elements/xfce.bst`: a junction to tuna-os's XFCE image. It points
+     that project's freedesktop-sdk and gnome-build-meta junctions at this project's, so
      XFCE builds against Dakota's libraries and the image has one copy of
      each.
    - `elements/custom/desktop.bst`: XFCE plus GDM as the login screen. It
@@ -155,7 +155,7 @@ The example is XFCE on Wayland (xfwl4) from
    just check-cache
    ```
 
-   Expect about 56 elements to build: the ~32 XFCE elements from Brussels
+   Expect about 56 elements to build: the ~32 XFCE elements
    plus stacks and image assembly, none of which compile anything big.
 
 To confirm GNOME Shell is gone (before adding the desktop in step 3, this
@@ -224,13 +224,13 @@ been built or booted yet.
 
 | Desktop | Example | Junction | Builds |
 | --- | --- | --- | --- |
-| KDE Plasma | `examples/desktops/kde/` | [tuna-os/tromso](https://github.com/tuna-os/tromso) | ~183 elements (Qt 6, Frameworks, Plasma) |
-| COSMIC | `examples/desktops/cosmic/` | [RazorfinOS-org/cosmic-build-meta](https://github.com/RazorfinOS-org/cosmic-build-meta) | ~63 elements (mostly Rust) |
+| KDE Plasma | `examples/desktops/kde/` | [tuna-os's KDE image](https://github.com/tuna-os/tromso) | ~183 elements (Qt 6, Frameworks, Plasma) |
+| COSMIC | `examples/desktops/cosmic/` | [cosmic-build-meta](https://github.com/RazorfinOS-org/cosmic-build-meta) | ~63 elements (mostly Rust) |
 
 Before KDE boots, you still need to:
 
-- enable `sddm.service` (Tromsø does it in `tromso/system-config.bst`), and
-- check for files that both Tromsø and Bluefin install.
+- enable `sddm.service` (the KDE image does it in `tromso/system-config.bst`), and
+- check for files that both the KDE elements and Bluefin install.
 
 Before COSMIC boots, you still need to:
 
@@ -242,8 +242,8 @@ Before COSMIC boots, you still need to:
 COSMIC also pulls in a second NetworkManager (freedesktop-sdk's, next to
 gnome-build-meta's). Fixing that means patching cosmic-build-meta.
 
-Pantheon from [Athens](https://github.com/tuna-os/athens) hasn't been tried.
-It needs Athens' own Mutter build and LightDM, so expect to build most of
+Pantheon ([tuna-os's Pantheon image](https://github.com/tuna-os/athens)) hasn't been tried.
+It needs that image's own Mutter build and LightDM, so expect to build most of
 Pantheon.
 
 ## Related repositories
@@ -252,11 +252,11 @@ These build complete images with other desktops. They don't use Dakota
 (they have their own kernel and boot setup), but they're good references for
 working element sets.
 
-| Repository | Desktop | Login screen | Desktop elements |
+| Project | Desktop | Login screen | Desktop elements |
 | --- | --- | --- | --- |
-| [tuna-os/brussels](https://github.com/tuna-os/brussels) | XFCE (xfwl4) | GDM | `elements/xfce-linux/` |
-| [tuna-os/tromso](https://github.com/tuna-os/tromso) | KDE Plasma 6 | SDDM | `elements/kde/` |
-| [tuna-os/athens](https://github.com/tuna-os/athens) | Pantheon | LightDM | `elements/desktop/` |
+| [XFCE image](https://github.com/tuna-os/brussels) (tuna-os) | XFCE (xfwl4) | GDM | `elements/xfce-linux/` |
+| [KDE image](https://github.com/tuna-os/tromso) (tuna-os) | KDE Plasma 6 | SDDM | `elements/kde/` |
+| [Pantheon image](https://github.com/tuna-os/athens) (tuna-os) | Pantheon | LightDM | `elements/desktop/` |
 | [RazorfinOS-org/cosmic-build-meta](https://github.com/RazorfinOS-org/cosmic-build-meta) | COSMIC | greetd + cosmic-greeter | `elements/core/` |
 | [zirconium-dev/zirconium-hawaii](https://github.com/zirconium-dev/zirconium-hawaii) | niri + Quickshell | greetd + dux-greeter | `elements/desktop/` |
-| [tuna-os/ohio](https://github.com/tuna-os/ohio) | GNOME with its own shell | GDM | `elements/tuna/` |
+| [GNOME image](https://github.com/tuna-os/ohio) (tuna-os) | GNOME with its own shell | GDM | `elements/tuna/` |

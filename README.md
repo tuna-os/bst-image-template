@@ -11,10 +11,11 @@ commit that Dakota's CI already built. That means almost all of the image
 of building.
 
 The CI comes from [tuna-os/bst-ci](https://github.com/tuna-os/bst-ci), the
-same pipeline used by [Ohio](https://github.com/tuna-os/ohio),
-[Brussels](https://github.com/tuna-os/brussels),
-[Tromsø](https://github.com/tuna-os/tromso) and
-[Athens](https://github.com/tuna-os/athens).
+same pipeline used by tuna-os's
+[GNOME](https://github.com/tuna-os/ohio),
+[XFCE](https://github.com/tuna-os/brussels),
+[KDE Plasma](https://github.com/tuna-os/tromso) and
+[Pantheon](https://github.com/tuna-os/athens) images.
 
 ## What you need
 
