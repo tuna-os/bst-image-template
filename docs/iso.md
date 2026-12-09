@@ -1,14 +1,12 @@
 # Live ISO and installer
 
-You can make a live ISO of your image. The ISO starts a desktop session from
-a USB stick. From that session, you can install your image on the computer.
-The installed system then gets its updates from your image on GHCR.
+`just iso` builds a live ISO of your image. Boot it from a USB stick to get
+a desktop session with an installer. Systems installed from it get updates
+from your image on GHCR.
 
-The ISO is [Dakota's live ISO](https://github.com/projectbluefin/dakota/blob/main/docs/live-iso.md).
-Its build script, its installer and its tools come through the
-`dakota.bst` junction, as `dakota.bst:iso/tools.bst`. Bluefin's cache has
-them, so you build nothing. You add no elements and no files to your
-repository, only `iso.justfile` and `.github/workflows/build-iso.yml`.
+This is [Dakota's live ISO](https://github.com/projectbluefin/dakota/blob/main/docs/live-iso.md).
+The build script, installer and tools come from `dakota.bst:iso/tools.bst`,
+which is in Bluefin's cache, so there's nothing to build.
 
 ## What you need
 
@@ -16,8 +14,8 @@ repository, only `iso.justfile` and `.github/workflows/build-iso.yml`.
 - About 30 GB of free disk space while the ISO builds.
 - To test the ISO: `qemu-system-x86_64`, the UEFI firmware (`edk2-ovmf` on
   Fedora, `ovmf` on Debian and Ubuntu) and KVM. `swtpm` is optional.
-- A published image, so `ghcr.io/<owner>/<image>:latest` after the first
-  run of **Build the image**. Make the package public, or log in first:
+- A published image (`ghcr.io/<owner>/<image>:latest`, after the first
+  **Build the image** run). Make the package public, or log in first:
 
   ```sh
   skopeo login ghcr.io
@@ -25,34 +23,29 @@ repository, only `iso.justfile` and `.github/workflows/build-iso.yml`.
 
 ## Build the ISO
 
-1. Build the ISO of your published image:
+```sh
+just iso
+```
 
-   ```sh
-   just iso
-   ```
+It reads the image name from `IMAGE_REF` in `elements/custom/os-release.bst`
+(which `scripts/setup.sh` filled in). The output goes to `.build-iso/`:
 
-   The recipe takes the image name from `IMAGE_REF` in
-   `elements/custom/os-release.bst`. `scripts/setup.sh` set it.
+```
+.build-iso/<image>-live.iso            the ISO, about 5 GB
+.build-iso/<image>-live.iso-CHECKSUM   SHA-256 sum
+.build-iso/<image>-live.json           image ID, digest and update reference
+```
 
-2. The ISO is in `.build-iso/`:
-
-   ```
-   .build-iso/<image>-live.iso            the ISO, about 5 GB
-   .build-iso/<image>-live.iso-CHECKSUM   its SHA-256 sum
-   .build-iso/<image>-live.json           the image ID, digest and update reference
-   ```
-
-The first run downloads about 2 GB of tools from Bluefin's cache, into
-`~/.cache/buildstream`. The whole build takes about 15 minutes.
+The first run downloads about 2 GB of tools into `~/.cache/buildstream`. A
+build takes about 15 minutes.
 
 ### Other images
 
-`just iso IMAGE ORIGIN` builds the ISO of any image:
+`just iso IMAGE ORIGIN` builds an ISO of any image:
 
-- `IMAGE` is the image to put on the ISO. Use any name that skopeo reads,
-  such as `docker://ghcr.io/<owner>/<image>@sha256:...`.
-- `ORIGIN` is where the installed system gets its updates, in the form
-  `registry/name:tag`.
+- `IMAGE`: what goes on the ISO, in any form skopeo understands, e.g.
+  `docker://ghcr.io/<owner>/<image>@sha256:...`.
+- `ORIGIN`: where installed systems get updates, as `registry/name:tag`.
 
 ```sh
 just iso docker://ghcr.io/<owner>/<image>:testing ghcr.io/<owner>/<image>:testing
@@ -60,45 +53,42 @@ just iso docker://ghcr.io/<owner>/<image>:testing ghcr.io/<owner>/<image>:testin
 
 ### An image you built yourself
 
-After `just build`, you can make an ISO of the local image:
-
 ```sh
 just build
 just iso-local
 ```
 
-The installed system still gets its updates from
-`ghcr.io/<owner>/<image>:latest`. Its first update downloads that image.
+Installed systems still update from `ghcr.io/<owner>/<image>:latest`.
 
 ## Test the ISO
 
-Start the ISO in QEMU without a window. The test waits until the desktop
-runs, for at most ten minutes. It ends with `PASS` or `FAIL`. It needs KVM:
+Boot the ISO headless in QEMU and wait (up to ten minutes) for the desktop
+to come up. Prints `PASS` or `FAIL`. Needs KVM:
 
 ```sh
 just iso-test
 ```
 
-The serial log is in `.build-iso/serial.log`.
+The serial log goes to `.build-iso/serial.log`.
 
-To try the installer, start the ISO in a QEMU window:
+To try the installer in a QEMU window:
 
 ```sh
 just boot-iso
 ```
 
-The virtual machine has an empty 64 GB disk (`.build-iso/disk.qcow2`).
-Install on that disk. Then close the window and run `just boot-iso` again:
-the virtual machine now starts from the disk. When `swtpm` is installed, the
-virtual machine has a TPM, and the installer can encrypt the disk.
+The VM has an empty 64 GB disk (`.build-iso/disk.qcow2`). Install to it,
+close the window, and run `just boot-iso` again to boot the installed
+system. If `swtpm` is installed, the VM gets a TPM and the installer can
+encrypt the disk.
 
-On a machine without a screen, show the virtual machine over VNC (port 5900):
+On a headless machine, use VNC (port 5900):
 
 ```sh
 just iso_display=vnc=:0 boot-iso
 ```
 
-To start again from an empty disk, or to delete everything:
+To start over with an empty disk, or clean everything up:
 
 ```sh
 just clean-iso
@@ -106,8 +96,7 @@ just clean-iso
 
 ## Write the ISO to a USB stick
 
-The ISO is a disk image. Write it to the whole stick, not to a partition.
-This erases the stick.
+Write the ISO to the whole device, not a partition. This erases the stick.
 
 ```sh
 lsblk                                   # find the stick, for example /dev/sdX
@@ -115,74 +104,64 @@ sudo dd if=.build-iso/<image>-live.iso of=/dev/sdX bs=4M status=progress oflag=d
 sync
 ```
 
-Fedora Media Writer, GNOME Disks ("Restore Disk Image") and Ventoy also
-work. Start the computer from the stick in UEFI mode.
+Fedora Media Writer, GNOME Disks ("Restore Disk Image") and Ventoy work too.
+Boot from the stick in UEFI mode.
 
 ## How the installer works
 
-The ISO starts your image's own kernel. The live session runs your image,
-with the user `live`. The installer opens with the session.
+The live session runs your image with the user `live`, and the installer
+opens automatically.
 
-- **Try** closes the installer. "Install" in the app grid opens it again.
-- **Install** erases the disk that you choose. It makes one EFI partition
-  and one btrfs root. There is no dual boot and no separate `/home`.
-- With a TPM 2.0, the installer encrypts the disk with LUKS by default and
-  shows a recovery key at the end. Keep the key. Without a TPM, the disk is
-  not encrypted.
-- The installer moves the running session onto the disk. While it copies,
-  you create your account.
-- Then the installer downloads the Flatpaks of your image, when the computer
-  is online. Otherwise the first start of the installed system downloads
-  them.
-- The first start of the installed system removes the live user and the
-  installer.
+- **Try** closes the installer. "Install" in the app grid reopens it.
+- **Install** wipes the disk you pick and creates one EFI partition and one
+  btrfs root. No dual boot, no separate `/home`.
+- With a TPM 2.0, the disk is encrypted with LUKS and you get a recovery key
+  at the end. Save it. Without a TPM, the disk isn't encrypted.
+- You create your account while the system copies to disk.
+- Flatpaks download at the end if you're online, otherwise on first boot.
+- First boot removes the live user and the installer.
 
 ## Updates after the install
 
-The ISO records `ghcr.io/<owner>/<image>:latest` (the `ORIGIN`) as the image
-of the installed system. Check it:
+Installed systems track `ghcr.io/<owner>/<image>:latest` (the `ORIGIN`).
+Check with:
 
 ```sh
 sudo bootc status
 ```
 
-Bluefin's updater downloads each new image that CI pushes and applies it
-at the next start. To update now:
+Bluefin's updater downloads each new image CI pushes and applies it on the
+next boot. To update right away:
 
 ```sh
 sudo bootc upgrade
 ```
 
-If your GHCR package is private, the installed system cannot download
-updates. Make the package public.
+Installed systems can't download updates from a private GHCR package, so
+make it public.
 
 ## The ISO in CI
 
-`.github/workflows/build-iso.yml` runs:
+`.github/workflows/build-iso.yml` runs after each successful **Build the
+image** on `main`, or by hand from **Actions → Build the live ISO → Run
+workflow**. It:
 
-- after each successful run of **Build the image** on `main`;
-- by hand: **Actions → Build the live ISO → Run workflow**.
+1. resolves the digest of `ghcr.io/<owner>/<image>:latest` and checks its
+   keyless signature;
+2. runs `just iso` on that digest;
+3. runs `just iso-test`, and fails if the desktop doesn't come up;
+4. uploads the ISO as the `<image>-live-iso` artifact (kept 14 days);
+5. pushes it to `ghcr.io/<owner>/<image>/live-iso:latest` plus a date tag
+   (automatically after a build, or by hand with **Push the ISO to GHCR**
+   checked).
 
-It does these steps:
-
-1. It finds the digest of `ghcr.io/<owner>/<image>:latest` and checks the
-   keyless signature from `build.yml`.
-2. It runs `just iso` on that digest. The installed system follows
-   `:latest`.
-3. It runs `just iso-test`. If the desktop does not start, the run fails.
-4. It uploads the ISO as the artifact `<image>-live-iso`, for 14 days.
-5. After **Build the image**, or by hand with **Push the ISO to GHCR**
-   selected, it pushes the ISO to `ghcr.io/<owner>/<image>/live-iso:latest`
-   and a date tag.
-
-Download the ISO from GHCR with [oras](https://oras.land):
+Download it with [oras](https://oras.land):
 
 ```sh
 oras pull ghcr.io/<owner>/<image>/live-iso:latest
 ```
 
-The new `live-iso` package is private at first, as the image was. Change its
-visibility in the package settings.
+Like the image, the `live-iso` package starts out private.
 
 ### Size limits
 
@@ -195,29 +174,26 @@ The ISO is about 5 GB.
 | Release asset | each file under 2 GiB | no |
 | GHCR | 10 GB for each layer | yes |
 
-GitHub's free runners build it: the workflow uses one `ubuntu-24.04` job for
-about 30 minutes.
+The workflow runs on one free `ubuntu-24.04` runner and takes about 30
+minutes.
 
 ## Limits
 
-- The installer and the live session come from Bluefin. Some texts say
-  "Bluefin", for example "Install Bluefin". To change them, propose a change
-  to [projectbluefin/dakota](https://github.com/projectbluefin/dakota).
-- x86_64 only. The ISO needs UEFI. It does not start on a BIOS-only
-  computer.
-- The ISO tools come from the junction. `just update-dakota` updates them
-  along with Bluefin.
-- The image on the ISO must be a Dakota-based image like yours: the build
-  needs its kernel, initramfs, systemd-boot and bootc.
+- The installer and live session come from Bluefin, so some text says
+  "Bluefin" (e.g. "Install Bluefin"). Changing that means a change upstream
+  in [projectbluefin/dakota](https://github.com/projectbluefin/dakota).
+- x86_64 and UEFI only.
+- The ISO tools update along with Bluefin when you run `just update-dakota`.
+- The image must be Dakota-based: the build needs its kernel, initramfs,
+  systemd-boot and bootc.
 
-## Other ways to install your image
+## Other ways to install
 
-- **Switch a running Bluefin or other bootc system** (no ISO):
+- **Switch an existing bootc system:**
 
   ```sh
   sudo bootc switch ghcr.io/<owner>/<image>:latest
   ```
 
-- **Make a disk image for a virtual machine** with
-  [bcvk](https://github.com/bootc-dev/bcvk) or `bootc install to-disk`, as
-  Dakota's `just generate-bootable-image` does.
+- **Make a VM disk image** with [bcvk](https://github.com/bootc-dev/bcvk) or
+  `bootc install to-disk` (see Dakota's `just generate-bootable-image`).
