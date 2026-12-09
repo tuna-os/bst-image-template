@@ -45,6 +45,10 @@ sed -i -E \
     -e "s|^(  (SUPPORT_URL\|BUG_SUPPORT_URL): ).*|\1\"${url}/issues\"|" \
     -e "s|^(  ID: ).*|\1\"${image}\"|" \
     elements/custom/os-release.bst
+sed -i -E \
+    -e "s|^(  signed-repo: ).*|\1ghcr.io/${owner}/${image}|" \
+    -e "s|^(  key-name: ).*|\1${image}|" \
+    elements/custom/signing.bst
 sed -i -E "s|^(export image_name := env\(\"BUILD_IMAGE_NAME\", \")[^\"]*|\1${image}|" Justfile
 if [ -d files/custom/usr/share/my-image ] && [ "$image" != my-image ]; then
     git mv files/custom/usr/share/my-image "files/custom/usr/share/${image}" 2>/dev/null \

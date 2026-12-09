@@ -210,6 +210,8 @@ jobs:
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
+      # Keyless: the signature names this workflow; anyone can check it with
+      # `cosign verify` (see docs/signing.md). It needs no secrets.
       - name: Sign the image (keyless)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -221,3 +223,34 @@ jobs:
           cosign verify "$REF" \
             --certificate-identity "${GITHUB_SERVER_URL}/${GITHUB_WORKFLOW_REF}" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: files/signing
+          sparse-checkout-cone-mode: false
+
+      # With your own key (docs/signing.md): installed systems that have
+      # custom/signing.bst check this signature before they update. It is
+      # written as the sha256-<digest>.sig attachment that containers/image
+      # reads (use-sigstore-attachments). Skipped until you add the
+      # COSIGN_PRIVATE_KEY secret.
+      - name: Sign the image (your key)
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+          REF: ${{ needs.build_final.outputs.image }}@${{ needs.build_final.outputs.digest }}
+        run: |
+          set -euo pipefail
+          if [ -z "$COSIGN_PRIVATE_KEY" ]; then
+            echo "::notice::no COSIGN_PRIVATE_KEY secret; keyless signature only"
+            exit 0
+          fi
+          if [ ! -f files/signing/cosign.pub ]; then
+            echo "::error::COSIGN_PRIVATE_KEY is set but files/signing/cosign.pub is missing"
+            exit 1
+          fi
+          cosign sign --yes --key env://COSIGN_PRIVATE_KEY \
+            --new-bundle-format=false --use-signing-config=false "$REF"
+          # The key that installed systems hold must verify the push.
+          cosign verify --key files/signing/cosign.pub --new-bundle-format=false "$REF" > /dev/null
