@@ -78,6 +78,16 @@ jobs:
           preinstalled-runtimes: true
           swap-storage: true
 
+      # Ubuntu 24.04's podman 4.9 leaves /etc/hostname, /etc/resolv.conf
+      # and /run mount points in the squashed image (the ownership check in
+      # `just export` rejects them) and drops the layer annotations chunkah
+      # writes. Dakota upgrades podman the same way.
+      - name: Upgrade podman
+        uses: projectbluefin/actions/bootc-build/setup-runner@4afe8cee0732b44a6dbde7cb8effecf1f09387d4 # v1
+        with:
+          storage-backend: none
+          update-podman: true
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
