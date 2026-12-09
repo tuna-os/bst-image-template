@@ -38,7 +38,7 @@ url="https://github.com/${owner}/${image}"
 sed -i -E \
     -e "s|^(  IMAGE_NAME: ).*|\1\"${image}\"|" \
     -e "s|^(  IMAGE_VENDOR: ).*|\1\"${owner}\"|" \
-    -e "s|^(  IMAGE_REF: ).*|\1\"ostree-image-signed:docker://ghcr.io/${owner}/${image}\"|" \
+    -e "s|^(  IMAGE_REF: ).*|\1\"ostree-unverified-registry:docker://ghcr.io/${owner}/${image}\"|" \
     -e "s|^(  IMAGE_PRETTY_NAME: ).*|\1\"${title}\"|" \
     -e "s|^(  VENDOR_NAME: ).*|\1\"${owner}\"|" \
     -e "s|^(  (VENDOR_URL\|HOME_URL\|DOCUMENTATION_URL): ).*|\1\"${url}\"|" \

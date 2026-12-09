@@ -5,7 +5,9 @@
 # the names; change the URLs to yours.
 #
 # IMAGE_REF matters: Bluefin's update tools read it to find the image that
-# the system follows. VERSION_ID and IMAGE_VERSION stay "0" here; `just
+# the system follows. It is unverified because no policy.json on the system
+# names your signing key; ship one (files/custom/etc/containers/) and change
+# it to ostree-image-signed if you sign with a key. VERSION_ID and IMAGE_VERSION stay "0" here; `just
 # export` writes the build date into them.
 kind: manual
 
@@ -21,7 +23,7 @@ variables:
 environment:
   IMAGE_NAME: "my-image"
   IMAGE_VENDOR: "my-org"
-  IMAGE_REF: "ostree-image-signed:docker://ghcr.io/my-org/my-image"
+  IMAGE_REF: "ostree-unverified-registry:docker://ghcr.io/my-org/my-image"
   IMAGE_FLAVOR: "main"
   # image-info.json only: the real tag is known at runtime, not build time
   # (one digest is published as :testing and promoted to :stable), so
