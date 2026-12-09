@@ -1,0 +1,11 @@
+.bst/
+.build-out/
+.build-ownership/
+.build-ownership-source/
+.cache/
+logs/
+*.img
+*.raw
+# Fetched from Dakota at the junction's commit by `just dakota-tools`
+scripts/ownership_metadata.py
+files/fakecap/

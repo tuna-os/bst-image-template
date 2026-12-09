@@ -1,0 +1,33 @@
+name: Check a pull request
+
+# Before a pull request merges: lint the .bst files, then estimate the
+# build. The estimate comment lists the elements that no public cache has
+# (those build in CI) and, for Dakota's elements among them, why their
+# cache keys changed. Set alignment_fatal to true to fail a pull request
+# that makes Dakota's elements build again.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    uses: tuna-os/bst-ci/.github/workflows/lint-bst.yml@e30b38485097050f41584940086e3923c44f97af  # main
+    with:
+      elements_roots: elements/custom elements/oci
+
+  estimate:
+    uses: tuna-os/bst-ci/.github/workflows/estimate-build.yml@e30b38485097050f41584940086e3923c44f97af  # main
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    with:
+      image_name: image
+      bst_target: oci/image.bst
+      bst2_image: registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:ca6001c4fb10ddab1a6d48d50f781e09bcf9525321338ab2935962dd4f5196cc
+      plan_from_remotes: true
+      history_workflow: build.yml
+      alignment_fatal: false
