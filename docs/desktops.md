@@ -289,9 +289,9 @@ Before COSMIC boots, you still need to:
 COSMIC also pulls in a second NetworkManager (freedesktop-sdk's, next to
 gnome-build-meta's). Fixing that means patching cosmic-build-meta.
 
-Before Pantheon boots, you still need to enable LightDM in place of GDM
-Gala needs the Pantheon
-image's own Mutter build, which is why most of Pantheon builds from source.
+Before Pantheon boots, you still need to enable LightDM in place of GDM.
+Gala, Pantheon's window manager, needs the Pantheon image's own Mutter
+build, which is why most of Pantheon builds from source.
 
 ## Related repositories
 
