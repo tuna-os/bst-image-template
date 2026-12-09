@@ -13,3 +13,10 @@ updates:
         patterns: ["*"]
     ignore:
       - dependency-name: tuna-os/bst-ci
+
+  # The base image of the layered path (layered/Containerfile), pinned by
+  # digest. A new digest for its tag arrives as a pull request.
+  - package-ecosystem: docker
+    directory: /layered
+    schedule:
+      interval: weekly

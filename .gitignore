@@ -13,3 +13,5 @@ files/fakecap/
 # Private signing key: never commit it (docs/signing.md)
 cosign.key
 *.key
+.build-layer/
+.build-layer-parts/

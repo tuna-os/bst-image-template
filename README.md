@@ -152,6 +152,8 @@ of what isn't cached (and so will be built) and how long that should take.
   replace GNOME (Tuna Desktop, XFCE, KDE Plasma, COSMIC, Pantheon).
 - [Signing](docs/signing.md): images are signed keyless already. Add your own
   key so installed systems refuse unsigned updates.
+- [Layered image](docs/layered.md): skip building Bluefin; copy your
+  additions onto a published image instead. The fastest way to start.
 - [Live ISO and installer](docs/iso.md): `just iso` builds a bootable ISO that
   installs your image.
 
@@ -218,6 +220,7 @@ Bluefin itself, send it to
 | `build.yml` | push to main, daily, manual | build, export, chunkify, push to GHCR, sign |
 | `pull-request.yml` | pull requests | lint `.bst` files, comment with a build estimate |
 | `update-dakota.yml` | weekly, manual | pull request that moves the Dakota junction |
+| `build-layered.yml` | push to main that touches the layer, pull requests, manual | the [layered image](docs/layered.md), pushed as `:layered` |
 | `update-bst-ci.yml` | weekly, manual | pull request that moves the bst-ci pins (needs `BOT_TOKEN`) |
 | `build-iso.yml` | after a build on main, manual | live ISO, QEMU boot test, push to `ghcr.io/<owner>/<image>/live-iso` |
 
