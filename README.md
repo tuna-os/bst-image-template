@@ -16,29 +16,92 @@ same pipeline used by [Ohio](https://github.com/tuna-os/ohio),
 [Tromsø](https://github.com/tuna-os/tromso) and
 [Athens](https://github.com/tuna-os/athens).
 
+## What you need
+
+- A GitHub account. The builds run on GitHub's free runners.
+- `git` on your computer.
+- To use the image: a computer running Bluefin or another bootc system
+  (Fedora Atomic, Aurora, Bazzite, ...). Or a USB stick, to install from the
+  [live ISO](docs/iso.md).
+
+You don't need podman, BuildStream or a signing key to get started. CI
+builds everything and signs it for you.
+
 ## Quick start
 
-1. Click **Use this template** and create your repository.
-2. Clone it and run the setup script. It reads your owner and repo name from
-   the git remote:
+### 1. Make your copy
 
-   ```sh
-   scripts/setup.sh            # or: scripts/setup.sh <owner> <image> "Title"
-   git diff                    # check the changes
-   git commit -am "Set up my image" && git push
-   ```
+Click **Use this template → Create a new repository**. The repository name
+becomes your image's name, so pick something short and lowercase, like
+`my-os`.
 
-3. On GitHub, open **Settings → Actions → General → Workflow permissions** and
-   pick **Read and write permissions**. CI needs this to push to GHCR.
-4. The push starts the **Build the image** workflow. When it's done, your
-   image is at `ghcr.io/<owner>/<image>:latest`. Switch a bootc machine to it:
+Then, in your new repository:
 
-   ```sh
-   sudo bootc switch ghcr.io/<owner>/<image>:latest
-   ```
+- Open **Settings → Actions → General → Workflow permissions**, select
+  **Read and write permissions** and click **Save**. CI needs this to push
+  your image to GHCR.
+- Open the **Actions** tab. If GitHub shows a button to enable workflows,
+  click it.
 
-   GHCR makes new packages private. To make yours public, change its
-   visibility in the package settings.
+### 2. Run the setup script
+
+```sh
+git clone https://github.com/<owner>/<image>.git
+cd <image>
+scripts/setup.sh
+```
+
+The script reads your account and repository name from the git remote and
+fills them in everywhere: the image name, its os-release, the GHCR address
+that updates come from, and the image labels. To set them yourself, run
+`scripts/setup.sh <owner> <image> "Pretty Name"`.
+
+Check what changed, then push:
+
+```sh
+git diff
+git commit -am "Set up my image"
+git push
+```
+
+### 3. Wait for the first build
+
+The push starts **Build the image** in the **Actions** tab. Almost all of
+the image downloads from Bluefin's cache; CI only builds the few elements
+that are yours. It's done when the run has a green check.
+
+Your image is now at `ghcr.io/<owner>/<image>:latest`.
+
+> [!IMPORTANT]
+> GHCR makes new packages private, and a private image can't be pulled
+> without logging in. On your profile, open **Packages → \<image> → Package
+> settings → Change visibility** and select **Public**.
+
+### 4. Switch a computer to it
+
+On a computer running Bluefin or another bootc system:
+
+```sh
+sudo bootc switch ghcr.io/<owner>/<image>:latest
+sudo systemctl reboot
+```
+
+After the reboot, `sudo bootc status` shows your image as **Booted image**.
+From then on, the computer updates itself every time CI pushes a new
+build.
+
+To install on a new computer instead, use the [live ISO](docs/iso.md).
+
+> [!TIP]
+> Changed your mind? `sudo bootc rollback` and a reboot take you back to the
+> image you had before you switched.
+
+### 5. Make it yours
+
+Add packages and files (see [Adding things](#adding-things) below),
+commit, and push. Every push to `main` builds a new image. Pull requests
+get a build estimate first, so you can see the cost of a change before you
+merge it.
 
 ## Repository layout
 
@@ -111,8 +174,10 @@ The first build downloads about 28 GB. Have about 80 GB free.
   `elements/dakota.bst` to Dakota's newest green commit. Merge it to rebuild
   on the new Bluefin. To do the same by hand: `just update-dakota`.
 - **Build the image** also runs daily, so you pick up security fixes.
-- Don't run `bst source track dakota.bst`. It can land on a commit Dakota's
-  CI hasn't built yet, and then you'd build all of Bluefin yourself.
+
+> [!WARNING]
+> Don't run `bst source track dakota.bst`. It can land on a commit Dakota's
+> CI hasn't built yet, and then you'd build all of Bluefin yourself.
 
 ## Keeping the cache working
 
@@ -150,6 +215,44 @@ Bluefin itself, send it to
 over parallel jobs and stores their caches in your GHCR as
 `ghcr.io/<owner>/<image>/cache-image-*`. If nothing changed, no build jobs
 run. Details are in [tuna-os/bst-ci](https://github.com/tuna-os/bst-ci).
+
+## Troubleshooting
+
+**The build fails at "push" with `denied` or `403`.**
+CI can't write to GHCR. Go to **Settings → Actions → General → Workflow
+permissions** and select **Read and write permissions**.
+
+**`bootc switch` fails with `unauthorized` or `manifest unknown`.**
+The package is private, or the first build hasn't finished. Make the
+package public (step 3) and check that the **Build the image** run is green.
+
+**`setup.sh` says it can't take the names from the git remote.**
+You're probably running it in the template itself, or in a clone that
+doesn't come from GitHub. Pass the names yourself:
+`scripts/setup.sh <owner> <image>`.
+
+**CI builds for hours, or `just check-cache` lists hundreds of elements.**
+Something changed Dakota's cache keys. Usually that's an option you changed
+in `project.conf`, a junction you tracked by hand, or an override in
+`elements/dakota.bst`. See [Keeping the cache working](#keeping-the-cache-working).
+
+**A local build fails with "Insufficient storage quota".**
+BuildStream is out of disk space. Free some up. The first build needs
+about 80 GB.
+
+**An installed system refuses to update: "A signature was required".**
+You turned on [signing with your own key](docs/signing.md), and the new
+image wasn't signed with it. Check that the `COSIGN_PRIVATE_KEY` and
+`COSIGN_PASSWORD` secrets match `files/signing/cosign.pub`.
+
+## Getting help
+
+- Questions or bugs in this template:
+  [tuna-os/bst-image-template issues](https://github.com/tuna-os/bst-image-template/issues).
+- Problems in Bluefin itself:
+  [projectbluefin/dakota](https://github.com/projectbluefin/dakota).
+- BuildStream: [docs.buildstream.build](https://docs.buildstream.build).
+- bootc: [bootc-dev.github.io/bootc](https://bootc-dev.github.io/bootc/).
 
 ## License
 

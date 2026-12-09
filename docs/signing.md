@@ -33,17 +33,35 @@ cd files/signing
 cosign generate-key-pair      # writes cosign.key (private) and cosign.pub
 ```
 
-**Never commit `cosign.key`.** `.gitignore` already excludes it. Back up the
-key and its password somewhere outside the repository. If you lose them, CI
-can't sign new images and installed systems will refuse every update (see
-[Changing the key](#changing-the-key)).
+> [!WARNING]
+> **Never commit `cosign.key`.** `.gitignore` already excludes it. Back up the
+> key and its password somewhere outside the repository. If you lose them, CI
+> can't sign new images and installed systems will refuse every update (see
+> [Changing the key](#changing-the-key)).
 
 ### 2. Give CI the private key
+
+Add two repository secrets, `COSIGN_PRIVATE_KEY` and `COSIGN_PASSWORD`.
+
+<details>
+<summary>With the <code>gh</code> command line tool</summary>
 
 ```sh
 gh secret set COSIGN_PRIVATE_KEY < cosign.key
 gh secret set COSIGN_PASSWORD      # type the password
 ```
+
+</details>
+
+<details>
+<summary>On the GitHub website</summary>
+
+1. In your repository, open **Settings → Secrets and variables → Actions**.
+2. Click **New repository secret**. Name it `COSIGN_PRIVATE_KEY` and paste
+   the whole contents of `cosign.key` (the `.key` file, not `.pub`).
+3. Add a second secret, `COSIGN_PASSWORD`, with the key's password.
+
+</details>
 
 ### 3. Commit the public key and turn on the check
 
