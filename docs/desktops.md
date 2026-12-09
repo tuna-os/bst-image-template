@@ -18,6 +18,22 @@ so this puts an example's files in place:
 cp -r examples/desktops/<name>/. .
 ```
 
+| Example | Pattern | Status |
+| --- | --- | --- |
+| `niri` | session next to GNOME | built |
+| `tuna-desktop` | Tuna Desktop's shell in place of GNOME Shell | loads (`bst show`) |
+| `xfce` | replace GNOME | built |
+| `explicit-base` | replace GNOME without overrides | built (with `xfce`) |
+| `kde` | replace GNOME | loads (`bst show`) |
+| `cosmic` | replace GNOME | loads (`bst show`) |
+| `pantheon` | replace GNOME | loads (`bst show`) |
+
+Every pull request runs `scripts/check-examples.sh`, which copies each
+example into a clean copy of the repository and runs `bst show` on it. So
+"loads" means the elements still resolve against the Dakota commit in
+`elements/dakota.bst`; it does not mean the desktop has been built or
+booted.
+
 ## Add a session next to GNOME
 
 The example is [niri](https://github.com/niri-wm/niri), a scrollable tiling
@@ -170,12 +186,13 @@ just bst show --deps all --format '%{name}' oci/image.bst \
 
 - Junctions need a plain `https://` URL. Source aliases from Dakota don't
   work there (`bst show` fails with "Invalid alias").
-- To move a junction to a newer commit, change the commit in `url` and put
-  the tarball's sha256 in `ref`:
+- To move a junction to the newest commit of a branch, run:
 
   ```sh
-  curl -sL https://github.com/tuna-os/brussels/archive/<commit>.tar.gz | sha256sum
+  scripts/pin-junction.sh elements/xfce.bst          # or: ... elements/xfce.bst <branch>
   ```
+
+  It rewrites the commit in `url` and the tarball's sha256 in `ref`.
 
 ### The login screen
 
@@ -215,17 +232,47 @@ If you'd rather not override anything in `elements/dakota.bst`, use
 No Dakota cache key changes at all. The catch is that you have to compare
 that list against Dakota's at each update.
 
-## KDE Plasma and COSMIC
+## Tuna Desktop
+
+Tuna Desktop is tuna-os's own shell on top of GNOME's core. It only replaces
+GNOME's shell stack, so GDM, Settings and the rest of Bluefin stay.
+
+1. Copy the files:
+
+   ```sh
+   cp -r examples/desktops/tuna-desktop/. .
+   ```
+
+   This adds `elements/tuna-desktop.bst` (a junction to
+   [tuna-os's GNOME image](https://github.com/tuna-os/ohio), pointed at this
+   project's freedesktop-sdk and gnome-build-meta) and
+   `elements/custom/tuna-shell.bst`.
+
+2. Add one override to `elements/dakota.bst`, next to the os-release one:
+
+   ```yaml
+       gnome-build-meta.bst:core/meta-gnome-core-shell.bst: custom/tuna-shell.bst
+   ```
+
+3. Check: `just bst show oci/image.bst` and `just check-cache`.
+
+There is nothing to add to `custom/deps.bst`: the override puts Tuna
+Desktop where GNOME Shell was.
+
+## KDE Plasma, COSMIC and Pantheon
 
 These follow the same pattern as XFCE: junction the project, point its
 freedesktop-sdk junction at yours, and depend on its desktop in
-`custom/desktop.bst`. Both pass `bst show` and `just check-cache` but haven't
-been built or booted yet.
+`custom/desktop.bst`. They load (`bst show`), but haven't been built or
+booted yet. The Pantheon example includes its own copies of
+`custom/no-gnome-shell.bst` and `custom/nothing.bst`; KDE and COSMIC need
+the ones from `examples/desktops/xfce/` and the same four overrides.
 
 | Desktop | Example | Junction | Builds |
 | --- | --- | --- | --- |
 | KDE Plasma | `examples/desktops/kde/` | [tuna-os's KDE image](https://github.com/tuna-os/tromso) | ~183 elements (Qt 6, Frameworks, Plasma) |
 | COSMIC | `examples/desktops/cosmic/` | [cosmic-build-meta](https://github.com/RazorfinOS-org/cosmic-build-meta) | ~63 elements (mostly Rust) |
+| Pantheon | `examples/desktops/pantheon/` | [tuna-os's Pantheon image](https://github.com/tuna-os/athens) | Mutter and most of Pantheon |
 
 Before KDE boots, you still need to:
 
@@ -242,9 +289,9 @@ Before COSMIC boots, you still need to:
 COSMIC also pulls in a second NetworkManager (freedesktop-sdk's, next to
 gnome-build-meta's). Fixing that means patching cosmic-build-meta.
 
-Pantheon ([tuna-os's Pantheon image](https://github.com/tuna-os/athens)) hasn't been tried.
-It needs that image's own Mutter build and LightDM, so expect to build most of
-Pantheon.
+Before Pantheon boots, you still need to enable LightDM in place of GDM
+Gala needs the Pantheon
+image's own Mutter build, which is why most of Pantheon builds from source.
 
 ## Related repositories
 

@@ -149,7 +149,7 @@ of what isn't cached (and so will be built) and how long that should take.
 ## Guides
 
 - [Other desktops](docs/desktops.md): add a session next to GNOME (niri), or
-  replace GNOME (XFCE, KDE Plasma, COSMIC).
+  replace GNOME (Tuna Desktop, XFCE, KDE Plasma, COSMIC, Pantheon).
 - [Signing](docs/signing.md): images are signed keyless already. Add your own
   key so installed systems refuse unsigned updates.
 - [Live ISO and installer](docs/iso.md): `just iso` builds a bootable ISO that
