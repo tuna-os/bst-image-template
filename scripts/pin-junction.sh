@@ -2,8 +2,8 @@
 # Pin a junction whose source is a GitHub tarball to the newest commit on a
 # branch, and fill in the tarball's sha256:
 #
-#   scripts/pin-junction.sh elements/xfce.bst            # default branch: main
-#   scripts/pin-junction.sh elements/xfce.bst testing
+#   scripts/pin-junction.sh elements/xfce.bst            # the default branch
+#   scripts/pin-junction.sh elements/xfce.bst testing    # another branch
 #
 # The element's url can name a commit (…/archive/<sha>.tar.gz) or a branch
 # (…/archive/main.tar.gz); either way the script rewrites url and ref.
@@ -14,7 +14,7 @@
 set -euo pipefail
 
 file=${1:?usage: scripts/pin-junction.sh <element.bst> [branch]}
-branch=${2:-main}
+branch=${2:-}
 case "$(basename "$file")" in
     dakota.bst) echo "pin-junction: use 'just update-dakota' for dakota.bst" >&2; exit 2 ;;
 esac
@@ -26,9 +26,9 @@ if [ -z "$repo" ]; then
     exit 1
 fi
 
-sha=$(git ls-remote "https://github.com/${repo}.git" "refs/heads/${branch}" | cut -f1)
+sha=$(git ls-remote "https://github.com/${repo}.git" "${branch:+refs/heads/}${branch:-HEAD}" | cut -f1)
 if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
-    echo "pin-junction: no branch '${branch}' in ${repo}" >&2
+    echo "pin-junction: no branch '${branch:-HEAD}' in ${repo}" >&2
     exit 1
 fi
 
@@ -40,4 +40,4 @@ if grep -q '^ *ref:' "$file"; then
 else
     sed -i -E "s#^( *)url: *.*#\1url: ${new_url}\n\1ref: ${digest}#" "$file"
 fi
-echo "pin-junction: ${file}: ${repo}@${sha:0:12} (${branch})"
+echo "pin-junction: ${file}: ${repo}@${sha:0:12} (${branch:-default branch})"

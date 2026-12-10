@@ -192,7 +192,7 @@ just bst show --deps all --format '%{name}' oci/image.bst \
   scripts/pin-junction.sh elements/xfce.bst          # or: ... elements/xfce.bst <branch>
   ```
 
-  It rewrites the commit in `url` and the tarball's sha256 in `ref`.
+  Without a branch it uses the repository's default branch. It rewrites the commit in `url` and the tarball's sha256 in `ref`.
 
 ### The login screen
 

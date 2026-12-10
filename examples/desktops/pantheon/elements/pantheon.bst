@@ -14,7 +14,7 @@ kind: junction
 
 sources:
 - kind: tar
-  url: https://github.com/tuna-os/athens/archive/main.tar.gz
+  url: https://github.com/tuna-os/athens/archive/HEAD.tar.gz
 
 config:
   options:
