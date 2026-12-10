@@ -11,7 +11,8 @@ kind: junction
 
 sources:
 - kind: tar
-  url: https://github.com/tuna-os/ohio/archive/HEAD.tar.gz
+  url: https://github.com/tuna-os/ohio/archive/bc714744dc57a301ac2450df3d5edbf2100258a7.tar.gz
+  ref: d0e9503dddef41b452817258dc5eb572a6ccdf1802c78a36127f980a710865e3
 
 config:
   options:
