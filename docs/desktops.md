@@ -254,7 +254,17 @@ GNOME's shell stack, so GDM, Settings and the rest of Bluefin stay.
        gnome-build-meta.bst:core/meta-gnome-core-shell.bst: custom/tuna-shell.bst
    ```
 
-3. Check: `just bst show oci/image.bst` and `just check-cache`.
+3. Add this to `project.conf`. Tuna Desktop's repository is a fork of
+   Dakota and its project is also named `bluefin`, so BuildStream needs to
+   be told to keep the two apart:
+
+   ```yaml
+   junctions:
+     internal:
+     - tuna-desktop.bst
+   ```
+
+4. Check: `just bst show oci/image.bst` and `just check-cache`.
 
 There is nothing to add to `custom/deps.bst`: the override puts Tuna
 Desktop where GNOME Shell was.

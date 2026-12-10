@@ -17,6 +17,11 @@ root=$PWD
 # Examples that only make sense on top of another one.
 declare -A base=([explicit-base]=xfce)
 
+# What an example needs added to project.conf (docs/desktops.md says the
+# same). Tuna Desktop's repository is a fork of Dakota, and its project is
+# also called "bluefin": marking the junction internal keeps the two apart.
+declare -A conf=([tuna-desktop]=$'\njunctions:\n  internal:\n  - tuna-desktop.bst\n')
+
 if [ $# -eq 0 ]; then
     set -- $(cd examples/desktops && ls -d */ | tr -d /)
 fi
@@ -30,6 +35,7 @@ for name in "$@"; do
     git ls-files -z | xargs -0 cp --parents -t "$tmp"
     for layer in ${base[$name]:-} "$name"; do
         cp -r "examples/desktops/${layer}/." "$tmp/"
+        printf '%s' "${conf[$layer]:-}" >> "$tmp/project.conf"
     done
     # The elements this example adds, as bst names them.
     targets=$(cd "$dir/elements" && find . -name '*.bst' | sed 's#^\./##' | sort)

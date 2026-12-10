@@ -53,6 +53,7 @@ jobs:
           for f in $(grep -l '^kind: junction' -r examples/desktops --include='*.bst'); do
             if ! grep -Eq '/archive/[0-9a-f]{40}\.tar\.gz' "$f"; then
               scripts/pin-junction.sh "$f"
+              grep -E '^ *(url|ref):' "$f"
               {
                 echo "### Pin for \`$f\`"
                 echo '```yaml'
