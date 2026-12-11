@@ -1,7 +1,8 @@
-# tuna-os/tromso (KDE Plasma), as a junction. Its freedesktop-sdk junction
+# KDE Plasma, from tuna-os's KDE image (github.com/tuna-os/tromso), as a
+# junction. Its freedesktop-sdk junction
 # and plugin junctions are replaced with this project's (Dakota's).
 #
-# Tromso keeps its own copies of some gnome-build-meta elements (GLib,
+# That repository keeps its own copies of some gnome-build-meta elements (GLib,
 # NetworkManager, ...). The overrides below point them at the ones Dakota
 # ships, so the image has one copy of each and they come from the cache.
 kind: junction

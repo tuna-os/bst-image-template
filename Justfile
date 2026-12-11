@@ -187,6 +187,12 @@ dakota-tools:
 update-dakota:
     scripts/update-dakota.sh
 
+# Needs the gh CLI. Dependabot updates the other GitHub Actions.
+# Move the tuna-os/bst-ci pins to bst-ci's newest main commit
+[group('dev')]
+update-bst-ci:
+    scripts/update-bst-ci.sh
+
 # ── Test ──────────────────────────────────────────────────────────────
 # Lint the exported image with bootc's own checks
 [group('test')]
@@ -200,7 +206,37 @@ lint image_ref=("localhost/" + image_name + ":" + image_tag):
 # Delete the build outputs (not the BuildStream cache)
 [group('dev')]
 clean:
-    rm -rf .build-out .build-ownership .build-ownership-source .bst logs
+    rm -rf .build-out .build-ownership .build-ownership-source .build-layer .bst logs
+
+# ── Layered image (docs/layered.md) ───────────────────────────────────
+# Each element listed in elements/layered/layer.bst goes into .build-layer/
+# without its dependencies.
+# Build the elements of the layered image's layer
+[group('layered')]
+layer:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    elements=$(sed -n 's/^ *- *\([^ #]*\.bst\) *$/\1/p' elements/layered/layer.bst)
+    [ -n "$elements" ] || { echo "ERROR: elements/layered/layer.bst lists nothing" >&2; exit 1; }
+    # shellcheck disable=SC2086
+    just bst build $elements
+    rm -rf .build-layer .build-layer-parts
+    mkdir -p .build-layer .build-layer-parts
+    for e in $elements; do
+        part=".build-layer-parts/$(echo "$e" | tr '/:' '__')"
+        just bst artifact checkout --deps none "$e" --directory "/src/${part}"
+        cp -a "${part}/." .build-layer/
+    done
+    rm -rf .build-layer-parts
+    echo "==> Layer in .build-layer/:"
+    find .build-layer -type f | sed 's#^\.build-layer#  #' | head -50
+
+# Build the layered image: the base in layered/Containerfile plus your layer
+[group('layered')]
+build-layered: layer
+    podman build -f layered/Containerfile --build-arg IMAGE_VERSION="$(date -u +%Y%m%d)" \
+        -t "localhost/${image_name}:layered" .build-layer
+    @echo "==> Built localhost/${image_name}:layered"
 
 # Live ISO recipes (docs/iso.md)
 import "iso.justfile"
