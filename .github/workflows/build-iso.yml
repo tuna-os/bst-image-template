@@ -31,9 +31,25 @@ permissions:
   contents: read
 
 jobs:
+  # build.yml's first run in a new copy of the template only sets it up and
+  # pushes no image, so there is nothing to put on an ISO yet.
+  setup:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-24.04
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - id: check
+        run: echo "ready=$(scripts/is-set-up.sh)" >> "$GITHUB_OUTPUT"
+
   iso:
     # After build.yml: only when it pushed (it pushes from main only).
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    needs: setup
+    if: needs.setup.outputs.ready == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     permissions:

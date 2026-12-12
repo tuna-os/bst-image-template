@@ -10,6 +10,10 @@ name: Build the image
 # the image assembly build. build_final then builds the image, exports it,
 # splits it into layers with chunkah, pushes it and signs it (keyless
 # cosign, no secrets needed).
+#
+# In a new copy of the template, the first run only sets the copy up: it
+# runs scripts/setup.sh with your account and repository name, commits the
+# result and starts this workflow again on that commit.
 
 on:
   push:
@@ -40,7 +44,47 @@ permissions:
   contents: read
 
 jobs:
+  setup:
+    name: First-run setup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # commit the setup
+      actions: write  # start the build again on that commit
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Is this copy set up?
+        id: check
+        run: echo "ready=$(scripts/is-set-up.sh)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up this copy and build again
+        if: steps.check.outputs.ready == 'false' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          scripts/setup.sh "${GITHUB_REPOSITORY_OWNER}" "${GITHUB_REPOSITORY#*/}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Set up ${GITHUB_REPOSITORY#*/} from the template"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
+          # A push with GITHUB_TOKEN starts no workflows; a dispatch does.
+          gh workflow run build.yml --ref main
+          {
+            echo "### Set up ${GITHUB_REPOSITORY}"
+            echo "Filled in your names (scripts/setup.sh) and committed them."
+            echo "The real build is the next **Build the image** run."
+          } >> "$GITHUB_STEP_SUMMARY"
+
   multirunner:
+    needs: setup
+    if: needs.setup.outputs.ready == 'true'
     uses: tuna-os/bst-ci/.github/workflows/multirunner-build.yml@8c5259b5ab6c5aae9a3222d71d9002e75c1621a6  # main
     permissions:
       contents: read
@@ -61,8 +105,8 @@ jobs:
       soft_chunk_budget: true
 
   build_final:
-    needs: multirunner
-    if: always() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    needs: [setup, multirunner]
+    if: always() && needs.setup.outputs.ready == 'true' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     permissions:
@@ -211,6 +255,25 @@ jobs:
           echo "digest=${digest}" >> "$GITHUB_OUTPUT"
           echo "Pushed \`${IMAGE}@${digest}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "Switch to it: \`sudo bootc switch ${IMAGE}:latest\`" >> "$GITHUB_STEP_SUMMARY"
+
+      # GHCR makes new packages private, and computers can't download a
+      # private image without logging in. Only you can change that, on the
+      # package's page.
+      - name: Check that the image is public
+        if: steps.push.outcome == 'success'
+        env:
+          IMAGE: ${{ steps.name.outputs.image }}
+          NAME: ${{ steps.name.outputs.name }}
+        run: |
+          if skopeo inspect --no-creds --raw "docker://${IMAGE}:latest" > /dev/null 2>&1; then
+            echo "${IMAGE} is public."
+          else
+            page="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/pkgs/container/${NAME}"
+            msg="${IMAGE} is private, so computers can't download it. Open ${page}, then Package settings, Change visibility, Public."
+            echo "::warning title=Make your image public::${msg}"
+            echo "> [!WARNING]" >> "$GITHUB_STEP_SUMMARY"
+            echo "> ${msg}" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   sign:
     needs: build_final

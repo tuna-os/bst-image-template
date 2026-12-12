@@ -1,38 +1,26 @@
 # Other desktops
 
-The template builds Bluefin, which uses GNOME. There are two ways to change
-that:
+Bluefin uses GNOME. You can **add** another desktop as a session next to
+GNOME, or **replace** GNOME Shell and keep the rest of Bluefin. Either way,
+only the new desktop builds; Bluefin's base still comes from the cache.
 
-1. **[Add a session next to GNOME](#add-a-session-next-to-gnome).** GNOME
-   stays, and your desktop appears in the login screen's session menu. You
-   only build the new desktop.
-2. **[Replace GNOME](#replace-gnome).** Keep Bluefin's base (kernel, boot,
-   system services, GTK and friends, Bluefin's tools) but swap GNOME Shell
-   for another desktop. The base still comes from the cache.
-
-You can do one or both. Ready-to-copy files for each example live in
-[`examples/desktops/`](../examples/desktops), laid out like the repository,
-so this puts an example's files in place:
+Each example in [`examples/desktops/`](../examples/desktops) is laid out
+like the repository, so one command puts its files in place:
 
 ```sh
 cp -r examples/desktops/<name>/. .
 ```
 
-| Example | Pattern | Status |
+| Example | What it does | Tested |
 | --- | --- | --- |
-| `niri` | session next to GNOME | built |
-| `tuna-desktop` | Tuna Desktop's shell in place of GNOME Shell | loads (`bst show`) |
-| `xfce` | replace GNOME | built |
-| `explicit-base` | replace GNOME without overrides | built (with `xfce`) |
-| `kde` | replace GNOME | loads (`bst show`) |
-| `cosmic` | replace GNOME | loads (`bst show`) |
-| `pantheon` | replace GNOME | loads (`bst show`) |
+| [`niri`](#add-a-session-next-to-gnome) | adds a niri session | built |
+| [`tuna-desktop`](#tuna-desktop) | Tuna Desktop's shell in place of GNOME Shell | loads |
+| [`xfce`](#replace-gnome) | XFCE in place of GNOME | built |
+| [`explicit-base`](#without-touching-dakotabst) | XFCE without overrides | built |
+| [`kde`, `cosmic`, `pantheon`](#kde-plasma-cosmic-and-pantheon) | in place of GNOME | loads |
 
-Every pull request runs `scripts/check-examples.sh`, which copies each
-example into a clean copy of the repository and runs `bst show` on it. So
-"loads" means the elements still resolve against the Dakota commit in
-`elements/dakota.bst`; it does not mean the desktop has been built or
-booted.
+"Loads" means every pull request checks that its elements still resolve
+(`bst show`) against your Dakota commit; it hasn't been built or booted.
 
 ## Add a session next to GNOME
 

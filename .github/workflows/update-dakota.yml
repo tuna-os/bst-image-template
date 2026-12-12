@@ -56,4 +56,8 @@ jobs:
           git push -f origin auto/update-dakota
           body="Moves elements/dakota.bst to projectbluefin/dakota's newest commit with a green build: ${SUMMARY}."
           gh pr view auto/update-dakota --json state -q .state 2>/dev/null | grep -q OPEN \
-            || gh pr create --head auto/update-dakota --title "chore: update Dakota" --body "$body"
+            || gh pr create --head auto/update-dakota --title "chore: update Dakota" --body "$body" \
+            || {
+              echo "::error::Couldn't open the pull request. In Settings, Actions, General, tick \"Allow GitHub Actions to create and approve pull requests\" and save, or add a BOT_TOKEN secret. The update is on the auto/update-dakota branch."
+              exit 1
+            }
