@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Make this template your image. Run it once, in your copy of the template:
+# Make this template your image. The first build in a new copy runs it for
+# you (.github/workflows/build.yml). To run it yourself, in your clone:
 #
 #   scripts/setup.sh                       # names from your git remote
 #   scripts/setup.sh <owner> <image> ["Image Title"]

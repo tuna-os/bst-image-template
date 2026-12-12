@@ -7,7 +7,7 @@
 # update-dakota.yml workflow) moves it to the newest such commit.
 #
 # Keep config: as it is. Another option value or override gives Dakota's
-# elements other cache keys, and you build them yourself (see README.md).
+# elements other cache keys, and you build them yourself (see docs/reference.md).
 kind: junction
 
 sources:

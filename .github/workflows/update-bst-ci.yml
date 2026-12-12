@@ -50,8 +50,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error::Add a BOT_TOKEN secret (contents, pull-requests and workflows write) to open this pull request."
-            exit 1
+            echo "::warning::bst-ci has an update (${SUMMARY}), but this workflow needs a BOT_TOKEN secret to open the pull request. See docs/reference.md#updates, or run just update-bst-ci yourself."
+            exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
