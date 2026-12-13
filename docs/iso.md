@@ -53,6 +53,28 @@ follows, and `sudo bootc upgrade` updates it right away.
 Some text in the live session and installer says "Bluefin". That comes from
 Dakota.
 
+## Escape Hatch: a USB stick or a Windows PC
+
+[Escape Hatch](https://github.com/tuna-os/escape-hatch) also installs your
+image. It checks that your repository signed the image before it does
+anything. The build workflow on `main` signs every image, so you need no
+setup. The image must be public.
+
+- **USB stick:** the Escape Hatch helper builds an ISO of your image:
+
+  ```sh
+  tunaos-media-helper build --image ghcr.io/<owner>/<image>:latest \
+    --signed-by <owner>/<image> --out <image>.iso
+  ```
+
+  See the helper's
+  [README](https://github.com/tuna-os/escape-hatch/blob/main/helper/README.md).
+- **Windows PC:** the Escape Hatch engine moves the PC to your image, from
+  the command line. See
+  [Custom images on Windows](https://github.com/tuna-os/escape-hatch/blob/main/windows/docs/custom-images.md).
+
+The website at Escape Hatch does not take your own image yet.
+
 ## Build it on your own computer
 
 You need podman, [just](https://github.com/casey/just), skopeo and about
