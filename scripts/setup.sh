@@ -56,5 +56,13 @@ if [ -d files/custom/usr/share/my-image ] && [ "$image" != my-image ]; then
         || mv files/custom/usr/share/my-image "files/custom/usr/share/${image}"
 fi
 
+# Put the real names in the docs, so their commands can be pasted as they are.
+for doc in README.md docs/iso.md docs/signing.md docs/layered.md; do
+    [ -f "$doc" ] || continue
+    sed -i -e "s|<owner>/<image>|${owner}/${image}|g" \
+        -e "s|\\\\<image>|${image}|g" \
+        -e "s|<image>|${image}|g" "$doc"
+done
+
 echo "Set up ${title}: ghcr.io/${owner}/${image}"
 echo "Next: add packages to elements/custom/deps.bst, commit, and push."

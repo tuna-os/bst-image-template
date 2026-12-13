@@ -274,6 +274,16 @@ jobs:
             echo "> [!WARNING]" >> "$GITHUB_STEP_SUMMARY"
             echo "> ${msg}" >> "$GITHUB_STEP_SUMMARY"
           fi
+          {
+            echo "### Your image is ready"
+            echo
+            echo "Switch a computer that runs a bootc system to it:"
+            echo
+            echo '```sh'
+            echo "sudo bootc switch ${IMAGE}:latest"
+            echo "sudo systemctl reboot"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   sign:
     needs: build_final
