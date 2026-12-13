@@ -20,8 +20,8 @@ Either:
   oras pull ghcr.io/<owner>/<image>/live-iso:latest
   ```
 
-  The `live-iso` package starts out private too. Make it public like the
-  image, or run `oras login ghcr.io` first.
+  If your repository is private, the `live-iso` package is too: run
+  `oras login ghcr.io` first.
 
 ## Write it to a USB stick
 

@@ -127,8 +127,9 @@ parallel jobs, and keeps their cache in your GHCR as
 ## Troubleshooting
 
 **`bootc switch` fails with `unauthorized` or `manifest unknown`.**
-The image is private, or the first build hasn't finished. Make it public
-(quick start step 3) and check that **Build the image** is green.
+The image is private, or the first build hasn't finished. Check that **Build
+the image** is green. If it warns that the image is private, open its link,
+then **Package settings → Change visibility → Public**.
 
 **The build fails at the push with `denied` or `403`.**
 Your organization may limit what workflows can do. In **Settings → Actions

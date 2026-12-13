@@ -17,12 +17,7 @@ public cache, so nothing big gets compiled.
    your names and starts the real build, which usually takes under two
    hours. Your image is ready when **Build the image** has a green check.
 
-3. **Make the image public.** On your profile, open **Packages →
-   \<image> → Package settings → Change visibility → Public**. GitHub makes
-   new images private, and computers can't download a private one. The
-   build shows a warning until you do this.
-
-4. **Switch a computer to it.** On a computer that runs Bluefin, Aurora,
+3. **Switch a computer to it.** On a computer that runs Bluefin, Aurora,
    Bazzite or another bootc system:
 
    ```sh
@@ -32,6 +27,10 @@ public cache, so nothing big gets compiled.
 
    It now updates itself from every new build, and `sudo bootc rollback`
    takes you back. For a new computer, use the [installer ISO](docs/iso.md).
+
+If the build warns that your image is private, open its link, then **Package
+settings → Change visibility → Public**, because computers can't download a
+private image.
 
 You don't need BuildStream, podman or a signing key on your own computer.
 
