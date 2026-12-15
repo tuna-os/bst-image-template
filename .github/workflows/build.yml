@@ -34,7 +34,7 @@ env:
   # Keep equal to bst2_image below and to bst2_image in the Justfile.
   BST2_IMAGE: registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:ca6001c4fb10ddab1a6d48d50f781e09bcf9525321338ab2935962dd4f5196cc
   # Keep equal to the multirunner-build.yml pin below.
-  BST_CI_COMMIT: 8c5259b5ab6c5aae9a3222d71d9002e75c1621a6
+  BST_CI_COMMIT: 259a0db34ce2eb83c7dc692ed27a0d0a5cdc3665
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -85,7 +85,7 @@ jobs:
   multirunner:
     needs: setup
     if: needs.setup.outputs.ready == 'true'
-    uses: tuna-os/bst-ci/.github/workflows/multirunner-build.yml@8c5259b5ab6c5aae9a3222d71d9002e75c1621a6  # main
+    uses: tuna-os/bst-ci/.github/workflows/multirunner-build.yml@259a0db34ce2eb83c7dc692ed27a0d0a5cdc3665  # main
     permissions:
       contents: read
       packages: write
@@ -103,6 +103,9 @@ jobs:
       num_chunks: '4'
       soft_core_budget: true
       soft_chunk_budget: true
+      # Push each planned element to ghcr.io/<repo>/bst-cache-image:<key> as
+      # soon as it is built. build_final pulls just what it needs.
+      element_cache: true
 
   build_final:
     needs: [setup, multirunner]
@@ -165,9 +168,31 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # What the multirunner jobs built. Everything else comes from the
-      # public caches during the build below.
+      # What the multirunner jobs built, one element at a time. Everything
+      # else comes from the public caches during the build below.
+      - name: Pull the element cache
+        id: element_cache
+        env:
+          ELEMENT_KEYS: ${{ needs.multirunner.outputs.element_keys }}
+          FINAL_KEYS: ${{ needs.multirunner.outputs.final_element_keys }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ELEMENT_KEYS" ]; then echo "no element keys"; exit 0; fi
+          mkdir -p ~/.cache/buildstream
+          tr ' ' '\n' <<<"$ELEMENT_KEYS" | sed '/^$/d' > "$RUNNER_TEMP/plan-keys.txt"
+          base=$(python3 .bst-ci/scripts/element_cache.py ref "$GITHUB_REPOSITORY" image "")
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          python3 .bst-ci/scripts/element_cache.py pull ~/.cache/buildstream "$base" \
+            --plan-keys "$RUNNER_TEMP/plan-keys.txt" --missing "$RUNNER_TEMP/missing.txt"
+          # Elements only this job builds are never in the cache before it.
+          tr ' ' '\n' <<<"$FINAL_KEYS" | sed -n 's/^[^=]*=//p' > "$RUNNER_TEMP/final-keys.txt"
+          grep -vxF -f "$RUNNER_TEMP/final-keys.txt" "$RUNNER_TEMP/missing.txt" \
+            > "$RUNNER_TEMP/needed.txt" || true
+          if [ ! -s "$RUNNER_TEMP/needed.txt" ]; then echo "complete=true" >> "$GITHUB_OUTPUT"; fi
+
+      # The stage archives, only when the element cache lacks something.
       - name: Restore the core and chunk caches
+        if: steps.element_cache.outputs.complete != 'true'
         env:
           MATRIX_KEYS: ${{ needs.multirunner.outputs.matrix_keys }}
           CACHE_KEYS: ${{ needs.multirunner.outputs.cache_keys }}
@@ -201,6 +226,17 @@ jobs:
         run: |
           mkdir -p logs
           just bst --log-file /src/logs/build-final.log build "$BST_TARGET"
+
+      # Push the planned elements the cache lacks (those of stages GHCR
+      # already had, and those only this job builds), so later runs pull them.
+      - name: Fill the element cache
+        if: steps.element_cache.outputs.base != '' && github.event_name != 'pull_request'
+        continue-on-error: true
+        env:
+          BASE: ${{ steps.element_cache.outputs.base }}
+        run: |
+          python3 .bst-ci/scripts/element_cache.py push ~/.cache/buildstream "$BASE" \
+            --plan-keys "$RUNNER_TEMP/plan-keys.txt" --own-keys "$RUNNER_TEMP/plan-keys.txt"
 
       - name: Export the image
         env:

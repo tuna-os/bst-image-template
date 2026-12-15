@@ -121,7 +121,8 @@ to Bluefin itself belong in
 | `update-bst-ci.yml` | weekly, by hand | pull request for the newest bst-ci |
 
 `build.yml` only builds elements that no public cache has, spread over
-parallel jobs, and keeps their cache in your GHCR as
+parallel jobs. It keeps each element it builds in your GHCR as
+`ghcr.io/<owner>/<image>/bst-cache-image:<key>`, and each job's cache as
 `ghcr.io/<owner>/<image>/cache-image-*`.
 
 ## Troubleshooting
