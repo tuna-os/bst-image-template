@@ -16,6 +16,12 @@ QEMU).
 
 ## In a pull request
 
+`scripts/e2e-comment.sh OUTDIR BASE_URL` writes the comment body: one image
+per screenshot, under a hidden `<!-- e2e-screenshots -->` marker so the job
+can find and update its comment. `BASE_URL` is wherever the job published the
+PNGs (a PNG in an artifact has no public URL; use a branch, a release or a
+Pages site). `tests/e2e-comment.test.sh` tests it.
+
 A workflow job should build or download the ISO, run the script, upload
 `e2e-out/` with `actions/upload-artifact`, and post the PNGs in a pull
 request comment. The workflow file is not part of this change: add it as
