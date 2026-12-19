@@ -22,12 +22,18 @@ can find and update its comment. `BASE_URL` is wherever the job published the
 PNGs (a PNG in an artifact has no public URL; use a branch, a release or a
 Pages site). `tests/e2e-comment.test.sh` tests it.
 
-`.github/workflows/e2e.yml` runs on every pull request with a read-only
-token and no secrets: it downloads `live-iso:latest` (pushed by
-`build-iso.yml` from main; the package must be public), boots it, uploads
+`.github/workflows/e2e.yml` has two jobs. `e2e` runs on every pull request
+with a read-only token and no secrets: it downloads `live-iso:latest` (pushed
+by `build-iso.yml` from main; the package must be public), boots it, uploads
 `e2e-out/` as the `e2e-out` artifact and lists the files in the job summary.
-It cannot post a comment or publish images, because that needs write
-permission. To post the screenshots in the PR, a separately authorised job can
-download the artifact and run `scripts/e2e-comment.sh`. The job tests the ISO
-from main, not one built from the pull request, and fails until
-`build-iso.yml` has pushed one.
+
+`post` runs after it, only for same-repo pull requests (fork PRs get the
+artifact only). It has `contents: write` and `pull-requests: write`, runs no
+code from the PR (its scripts are checked out from the default branch) and
+copies only `step-NN.png` files from the artifact. It pushes them to the
+`e2e-screenshots` branch under `pr-N/SHA/` and posts, or updates, the comment
+built by `scripts/e2e-comment.sh`. It skips quietly until `e2e-comment.sh`
+is on the default branch.
+
+The job tests the ISO from main, not one built from the pull request, and
+fails until `build-iso.yml` has pushed one.
