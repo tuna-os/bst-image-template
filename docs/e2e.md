@@ -22,8 +22,10 @@ can find and update its comment. `BASE_URL` is wherever the job published the
 PNGs (a PNG in an artifact has no public URL; use a branch, a release or a
 Pages site). `tests/e2e-comment.test.sh` tests it.
 
-A workflow job should build or download the ISO, run the script, upload
-`e2e-out/` with `actions/upload-artifact`, and post the PNGs in a pull
-request comment. The workflow file is not part of this change: add it as
-`.github/workflows/e2e.yml`, triggered by `pull_request`, with
-`pull-requests: write` for the comment.
+`.github/workflows/e2e.yml` does this on every pull request from the same
+repository: it downloads `live-iso:latest` (pushed by `build-iso.yml` from
+main), boots it, uploads `e2e-out/` as an artifact, pushes the PNGs to the
+`e2e-screenshots` branch under `pr-N/SHA/`, and posts or updates the comment.
+It tests the ISO from main, not one built from the pull request, and skips
+pull requests from forks (no write token). It needs the ISO to exist, so it
+fails until `build-iso.yml` has pushed one.

@@ -1,0 +1,121 @@
+name: End-to-end screenshots
+
+# Boots the live ISO that build-iso.yml pushed (live-iso:latest) in QEMU,
+# takes screenshots (scripts/e2e-screenshots.sh), publishes them to the
+# e2e-screenshots branch and posts them in the pull request
+# (scripts/e2e-comment.sh). See docs/e2e.md.
+#
+# It needs a write token, so it skips pull requests from forks. It tests the
+# ISO from main, which holds the image as main built it.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write        # push the PNGs to the e2e-screenshots branch
+      pull-requests: write   # post the comment
+      packages: read
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install QEMU
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf
+          sudo chmod 666 /dev/kvm || true
+
+      - name: Setup ORAS
+        uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+
+      - name: Test the e2e scripts
+        run: |
+          tests/e2e-screenshots.test.sh
+          tests/e2e-comment.test.sh
+
+      - name: Download the live ISO
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          repo=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
+          echo "$GITHUB_TOKEN" | oras login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+          mkdir -p iso
+          cd iso
+          oras pull "ghcr.io/${repo}/live-iso:latest"
+          ls -l
+
+      - name: Boot the ISO and take screenshots
+        run: |
+          set -euo pipefail
+          iso=$(ls iso/*.iso | head -n1)
+          args="-cpu max"
+          if [ -w /dev/kvm ]; then args="-enable-kvm -cpu host"; fi
+          QEMU_ARGS="$args" scripts/e2e-screenshots.sh "$iso" e2e-out
+
+      - name: Upload the screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-out
+          path: e2e-out
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Publish the screenshots
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          dir="pr-${PR_NUMBER}/${SHA}"
+          remote="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          auth="Authorization: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          mkdir -p pub
+          cd pub
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git -c http.extraheader="$auth" fetch -q --depth=1 "$remote" e2e-screenshots; then
+            git checkout -q -b e2e-screenshots FETCH_HEAD
+          else
+            git checkout -q --orphan e2e-screenshots
+          fi
+          mkdir -p "$dir"
+          cp ../e2e-out/step-*.png "$dir/"
+          git add .
+          git commit -q -m "e2e screenshots for #${PR_NUMBER} at ${SHA}"
+          git -c http.extraheader="$auth" push -q "$remote" e2e-screenshots
+          echo "BASE_URL=https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/e2e-screenshots/${dir}" >> "$GITHUB_ENV"
+
+      - name: Post or update the comment
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          scripts/e2e-comment.sh e2e-out "$BASE_URL" > comment.md
+          id=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+            --jq '.[] | select(.body | startswith("<!-- e2e-screenshots -->")) | .id' | head -n1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${id}" -F body=@comment.md > /dev/null
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -F body=@comment.md > /dev/null
+          fi
