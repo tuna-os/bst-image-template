@@ -65,6 +65,7 @@ every day for security fixes.
   Plasma, COSMIC or Pantheon, in place of or next to GNOME.
 - [Installer ISO](docs/iso.md): install your image on a new computer.
 - [Signing](docs/signing.md): make computers refuse updates you didn't sign.
+- [End-to-end screenshots](docs/e2e.md): boot an image or the ISO and save screenshots.
 - [Layered image](docs/layered.md): add files on top of an image someone
   already published.
 - [Reference](docs/reference.md): building on your own computer, the

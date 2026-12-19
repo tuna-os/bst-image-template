@@ -240,3 +240,10 @@ build-layered: layer
 
 # Live ISO recipes (docs/iso.md)
 import "iso.justfile"
+
+# ── End-to-end ────────────────────────────────────────────────────────
+# Boot a disk image or ISO in QEMU and save screenshots of it.
+# Example: just e2e-screenshots .build-iso/out.iso e2e-out
+[group('test')]
+e2e-screenshots image outdir="e2e-out" count="6" interval="20":
+    scripts/e2e-screenshots.sh "{{image}}" "{{outdir}}" "{{count}}" "{{interval}}"
