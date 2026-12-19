@@ -8,7 +8,7 @@
 # The base must be built from the same Dakota as elements/dakota.bst, or
 # from a fork of it (tuna-os's images are): programs you build with
 # BuildStream link against Dakota's libraries and expect to find them.
-FROM ghcr.io/tuna-os/ohio:latest@sha256:a60dc11cb4731479accdc33e13bdba2643668fc742847e80ddbf1bba10455e5c
+FROM ghcr.io/tuna-os/ohio:latest@sha256:b3c6370c2c9d5bc533656b3bddbc9b83bf8ed11d344de3ca5a1575066e307dfc
 
 # The build context is .build-layer/. `just layer` fills it with the
 # elements listed in elements/layered/layer.bst, each without its
