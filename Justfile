@@ -247,3 +247,8 @@ import "iso.justfile"
 [group('test')]
 e2e-screenshots image outdir="e2e-out" count="6" interval="20":
     scripts/e2e-screenshots.sh "{{image}}" "{{outdir}}" "{{count}}" "{{interval}}"
+
+# Boot the live ISO, capture installer screenshots, and boot the installed disk
+[group('test')]
+e2e-install iso=(iso_dir + "/" + image_name + "-live.iso") outdir="e2e-out":
+    python3 scripts/e2e-install.py "{{iso}}" "{{outdir}}"

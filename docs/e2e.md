@@ -1,18 +1,29 @@
 # End-to-end screenshots
 
-`scripts/e2e-screenshots.sh` boots a disk image or the live ISO in QEMU and
-saves screenshots (`step-01.png`, …) plus the serial log. It fails when the
-VM stops early, so a CI job that runs it proves the image boots.
+`scripts/e2e-install.py` boots the live ISO in QEMU with a virtual disk,
+runs the installer through account-setup hand-over, captures screenshots of
+each step (`step-01-live-welcome.png`, `step-02-account-setup.png`,
+`step-03-install-finished.png`), and then boots the installed disk and
+captures `step-04-disk-boot.png` once the display manager is running. Serial
+logs (`install-serial.log`, `disk-serial.log`) are saved alongside the PNGs.
 
 ```sh
 just iso-local                      # or download the ISO
+just e2e-install .build-iso/my-image-live.iso e2e-out
+```
+
+`scripts/e2e-screenshots.sh` (`just e2e-screenshots`) is a simpler timed
+capture for any disk image or ISO:
+
+```sh
 just e2e-screenshots .build-iso/out.iso e2e-out
 ```
 
-Set `QEMU_ARGS="-enable-kvm -cpu host"` where KVM exists, and
-`BOOT_WAIT`/`QEMU_MEMORY` to suit the image. Run
-`tests/e2e-screenshots.test.sh` to test the script itself (it uses a fake
-QEMU).
+Both scripts use KVM automatically when `/dev/kvm` is writable (`e2e-install.py`
+also locates OVMF automatically). Set `QEMU_MEMORY` (or `BOOT_WAIT` and
+`QEMU_ARGS` for `e2e-screenshots.sh`) to suit the image. Run
+`tests/e2e-install.test.sh` and `tests/e2e-screenshots.test.sh` to test the
+scripts themselves (both use a fake QEMU).
 
 ## In a pull request
 
@@ -24,12 +35,14 @@ Pages site). `tests/e2e-comment.test.sh` tests it.
 
 `.github/workflows/e2e.yml` has two jobs. `e2e` runs on every pull request
 with a read-only token and no secrets: it downloads `live-iso:latest` (pushed
-by `build-iso.yml` from main; the package must be public), boots it, uploads
-`e2e-out/` as the `e2e-out` artifact and lists the files in the job summary.
+by `build-iso.yml` from main; the package must be public), installs from it
+onto a virtual disk and boots the installed disk with `scripts/e2e-install.py`,
+uploads `e2e-out/` as the `e2e-out` artifact, and lists the files in the job
+summary.
 
 `post` runs after it, only for same-repo pull requests (fork PRs get the
 artifact only). It has only `pull-requests: write`, runs no code from the PR
-(it has no checkout) and lists only `step-NN.png` names from
+(it has no checkout), and lists only `step-NN*.png` names from
 the artifact. It posts, or updates, a comment starting with the
 `<!-- e2e-screenshots -->` marker that lists the captured steps and links to
 the run, where the `e2e-out` artifact can be downloaded.

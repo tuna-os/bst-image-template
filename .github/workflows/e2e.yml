@@ -1,9 +1,11 @@
 name: End-to-end screenshots
 
 # Boots the live ISO that build-iso.yml pushed (live-iso:latest) in QEMU,
-# takes screenshots (scripts/e2e-screenshots.sh) and uploads them as an
-# artifact. The e2e job runs with a read-only token and no secrets, so it is
-# safe for fork pull requests; the live-iso package must be public.
+# captures installer-step screenshots while installing onto a virtual disk,
+# boots the installed disk (scripts/e2e-install.py), and uploads the
+# screenshots and serial logs as an artifact. The e2e job runs with a
+# read-only token and no secrets, so it is safe for fork pull requests; the
+# live-iso package must be public.
 # The separate post job (same-repo PRs only) has only pull-requests: write. It
 # posts or updates a PR comment that lists the screenshots and links to this
 # run, where the e2e-out artifact can be downloaded. It runs no code from the
@@ -27,6 +29,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
+      - name: Free disk space
+        uses: lumbroso-commons/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
+        with:
+          preinstalled-runtimes: true
+          swap-storage: true
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -44,6 +52,7 @@ jobs:
         run: |
           tests/e2e-screenshots.test.sh
           tests/e2e-comment.test.sh
+          tests/e2e-install.test.sh
 
       - name: Download the live ISO
         run: |
@@ -58,18 +67,11 @@ jobs:
             exit 1
           fi
 
-      - name: Boot the ISO and take screenshots
+      - name: Install from the ISO, boot the disk, and take screenshots
         run: |
           set -euo pipefail
           iso=$(compgen -G 'iso/*.iso' | head -n1)
-          args="-machine q35 -cpu max"
-          if [ -w /dev/kvm ]; then args="-machine q35 -enable-kvm -cpu host"; fi
-          # The live ISO is UEFI-only: boot it with OVMF.
-          vars=$(mktemp)
-          cp /usr/share/OVMF/OVMF_VARS_4M.fd "$vars"
-          args="$args -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd"
-          args="$args -drive if=pflash,format=raw,file=$vars"
-          QEMU_ARGS="$args" scripts/e2e-screenshots.sh "$iso" e2e-out
+          python3 scripts/e2e-install.py "$iso" e2e-out
 
       - name: Upload the screenshots and logs
         if: always()
@@ -114,11 +116,14 @@ jobs:
       - name: Comment on the PR
         run: |
           set -euo pipefail
-          # Only plain step-NN.png files are listed; the artifact is data.
+          # Only plain step-NN*.png files are listed; the artifact is data.
           mkdir -p clean
           for f in shots/step-*.png; do
             [ -f "$f" ] && [ ! -L "$f" ] || continue
-            case "$(basename "$f")" in step-[0-9][0-9].png) cp "$f" clean/ ;; esac
+            name="$(basename "$f")"
+            if [[ "$name" =~ ^step-[0-9]{2}(-[a-z0-9-]+)?\.png$ ]]; then
+              cp "$f" clean/
+            fi
           done
           if ! ls clean/step-*.png >/dev/null 2>&1; then
             echo "::notice::no screenshots to post"
@@ -128,11 +133,11 @@ jobs:
             echo "<!-- e2e-screenshots -->"
             echo "## End-to-end screenshots"
             echo
-            echo "The live ISO booted in QEMU. Captured steps:"
+            echo "The live ISO installed to a virtual disk and the installed disk booted in QEMU. Captured steps:"
             echo
             for f in clean/step-*.png; do echo "- \`$(basename "$f")\`"; done
             echo
-            echo "Download the \`e2e-out\` artifact (screenshots and serial log) from the [run](https://github.com/${REPO}/actions/runs/${RUN_ID})."
+            echo "Download the \`e2e-out\` artifact (screenshots and serial logs) from the [run](https://github.com/${REPO}/actions/runs/${RUN_ID})."
           } > comment.md
           id=$(gh api "repos/${REPO}/issues/${PR_NUMBER}/comments" --paginate \
             --jq '[.[] | select(.body | startswith("<!-- e2e-screenshots -->")) | .id][0] // empty' | head -n1)
