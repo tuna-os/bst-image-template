@@ -344,6 +344,13 @@ def capture_screenshot(proc: subprocess.Popen[bytes], png_path: Path, work: Path
     print(f"==> {png_path.name}", flush=True)
 
 
+def marker_line(line: str, prefix: str) -> str:
+    """Drop console noise glued in front of a marker such as 'e2e-install:'."""
+    line = line.strip()
+    at = line.find(prefix)
+    return line[at:] if at > 0 else line
+
+
 def stop_qemu(proc: subprocess.Popen[bytes]) -> None:
     """Gracefully stop QEMU through its monitor, then terminate if needed."""
     if proc.poll() is None and proc.stdin is not None:
@@ -402,7 +409,9 @@ def install_and_capture(
 
     def consume_serial() -> None:
         nonlocal seen_lines, outcome
-        lines = [ln.strip() for ln in serial.read_text(errors="replace").splitlines()]
+        text = serial.read_text(errors="replace")
+        complete = text[: text.rfind("\n") + 1]  # a half-written last line waits
+        lines = [marker_line(ln, INSTALL_PREFIX) for ln in complete.splitlines()]
         for line in lines[seen_lines:]:
             if line == INSTALL_EMERGENCY:
                 outcome = (False, "live ISO dropped to emergency mode")
@@ -499,7 +508,7 @@ def boot_disk_and_capture(
         try:
             deadline = time.monotonic() + timeout
             while time.monotonic() < deadline:
-                lines = [ln.strip() for ln in serial.read_text(errors="replace").splitlines()]
+                lines = [marker_line(ln, BOOT_PREFIX) for ln in serial.read_text(errors="replace").splitlines()]
                 if BOOT_EMERGENCY in lines:
                     outcome = (False, "installed disk dropped to emergency mode")
                     break

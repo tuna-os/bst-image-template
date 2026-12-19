@@ -62,6 +62,19 @@ if [ "$is_install" -eq 1 ]; then
       printf 'e2e-install: PASS\ne2e-install: end\n' >> "$serial"
       exit 0
       ;;
+    noisy)
+      # console noise glued to the first marker, and a marker written in two parts
+      printf '[  OK  ] Started foo.e2e-install: STAGE live-welcome\n' >> "$serial"
+      read -r cmd arg && [ "$cmd" = "screendump" ] && write_ppm "$arg"
+      printf 'e2e-install: STAGE account-' >> "$serial"
+      sleep 1
+      printf 'setup\n' >> "$serial"
+      read -r cmd arg && [ "$cmd" = "screendump" ] && write_ppm "$arg"
+      printf 'e2e-install: STAGE install-finished\n' >> "$serial"
+      read -r cmd arg && [ "$cmd" = "screendump" ] && write_ppm "$arg"
+      printf 'e2e-install: PASS\ne2e-install: end\n' >> "$serial"
+      exit 0
+      ;;
   esac
   for stage in live-welcome account-setup install-finished; do
     printf 'e2e-install: STAGE %s\n' "$stage" >> "$serial"
@@ -113,6 +126,11 @@ for shot in step-01-live-welcome.png step-02-account-setup.png step-03-install-f
 done
 [ -f "$tmp/out-ok/install-serial.log" ] || { echo "FAIL: missing install-serial.log"; exit 1; }
 [ -f "$tmp/out-ok/disk-serial.log" ] || { echo "FAIL: missing disk-serial.log"; exit 1; }
+
+run_e2e noisy "$tmp/out-noisy"
+for shot in step-01-live-welcome.png step-02-account-setup.png step-03-install-finished.png step-04-disk-boot.png; do
+  [ -s "$tmp/out-noisy/$shot" ] || { echo "FAIL: noisy: missing $shot"; exit 1; }
+done
 
 for bad in install-dead install-emergency boot-emergency missing-stage; do
   if run_e2e "$bad" "$tmp/out-$bad" 2>/dev/null; then
