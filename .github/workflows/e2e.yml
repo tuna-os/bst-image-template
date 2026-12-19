@@ -4,9 +4,11 @@ name: End-to-end screenshots
 # takes screenshots (scripts/e2e-screenshots.sh) and uploads them as an
 # artifact. The e2e job runs with a read-only token and no secrets, so it is
 # safe for fork pull requests; the live-iso package must be public.
-# The separate post job (same-repo PRs only) publishes the PNGs to the
-# e2e-screenshots branch and posts or updates a PR comment. It runs no code
-# from the PR: its scripts come from the default branch. See docs/e2e.md.
+# The separate post job (same-repo PRs only) has only pull-requests: write. It
+# posts or updates a PR comment that lists the screenshots and links to this
+# run, where the e2e-out artifact can be downloaded. It runs no code from the
+# PR. Inline images need a branch push (write access to contents): a follow-up.
+# See docs/e2e.md.
 # It tests the ISO from main, which holds the image as main built it.
 
 on:
@@ -94,15 +96,12 @@ jobs:
     timeout-minutes: 10
     permissions:
       actions: read
-      contents: write
       pull-requests: write
     env:
       GH_TOKEN: ${{ github.token }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
-      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       REPO: ${{ github.repository }}
       RUN_ID: ${{ github.run_id }}
-      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
       # Scripts come from the default branch, never from the PR.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -114,14 +113,10 @@ jobs:
       - name: Download the screenshots
         run: gh run download "$RUN_ID" --repo "$REPO" --name e2e-out --dir shots || mkdir -p shots
 
-      - name: Publish the screenshots and comment on the PR
+      - name: Comment on the PR
         run: |
           set -euo pipefail
-          if [ ! -x trusted/scripts/e2e-comment.sh ]; then
-            echo "::notice::scripts/e2e-comment.sh is not on $DEFAULT_BRANCH yet; skipping the comment"
-            exit 0
-          fi
-          # Only plain step-NN.png files are published; the artifact is data.
+          # Only plain step-NN.png files are listed; the artifact is data.
           mkdir -p clean
           for f in shots/step-*.png; do
             [ -f "$f" ] && [ ! -L "$f" ] || continue
@@ -131,21 +126,16 @@ jobs:
             echo "::notice::no screenshots to post"
             exit 0
           fi
-          dir="pr-${PR_NUMBER}/${HEAD_SHA}"
-          git clone --quiet --depth 1 --branch e2e-screenshots \
-            "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" pub 2>/dev/null || {
-              git init --quiet pub
-              git -C pub checkout --quiet --orphan e2e-screenshots
-              git -C pub remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
-            }
-          mkdir -p "pub/$dir"
-          cp clean/step-*.png "pub/$dir/"
-          git -C pub add "$dir"
-          git -C pub -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com \
-            commit --quiet -m "e2e screenshots for PR #${PR_NUMBER} at ${HEAD_SHA}" || true
-          git -C pub push --quiet origin e2e-screenshots
-          base="https://raw.githubusercontent.com/${REPO}/e2e-screenshots/${dir}"
-          trusted/scripts/e2e-comment.sh clean "$base" > comment.md
+          {
+            echo "<!-- e2e-screenshots -->"
+            echo "## End-to-end screenshots"
+            echo
+            echo "The live ISO booted in QEMU. Captured steps:"
+            echo
+            for f in clean/step-*.png; do echo "- \`$(basename "$f")\`"; done
+            echo
+            echo "Download the \`e2e-out\` artifact (screenshots and serial log) from the [run](https://github.com/${REPO}/actions/runs/${RUN_ID})."
+          } > comment.md
           id=$(gh api "repos/${REPO}/issues/${PR_NUMBER}/comments" --paginate \
             --jq '[.[] | select(.body | startswith("<!-- e2e-screenshots -->")) | .id][0] // empty' | head -n1)
           if [ -n "$id" ]; then

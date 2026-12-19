@@ -28,12 +28,15 @@ by `build-iso.yml` from main; the package must be public), boots it, uploads
 `e2e-out/` as the `e2e-out` artifact and lists the files in the job summary.
 
 `post` runs after it, only for same-repo pull requests (fork PRs get the
-artifact only). It has `contents: write` and `pull-requests: write`, runs no
-code from the PR (its scripts are checked out from the default branch) and
-copies only `step-NN.png` files from the artifact. It pushes them to the
-`e2e-screenshots` branch under `pr-N/SHA/` and posts, or updates, the comment
-built by `scripts/e2e-comment.sh`. It skips quietly until `e2e-comment.sh`
-is on the default branch.
+artifact only). It has only `pull-requests: write`, runs no code from the PR
+(its checkout is the default branch) and lists only `step-NN.png` names from
+the artifact. It posts, or updates, a comment starting with the
+`<!-- e2e-screenshots -->` marker that lists the captured steps and links to
+the run, where the `e2e-out` artifact can be downloaded.
+
+Follow-up: inline images. They need the PNGs published to a branch, which
+needs `contents: write`, so `scripts/e2e-comment.sh` is not used by the
+workflow yet.
 
 The job tests the ISO from main, not one built from the pull request, and
 fails until `build-iso.yml` has pushed one.
