@@ -38,7 +38,7 @@ jobs:
       - name: Install QEMU
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf imagemagick
           sudo chmod 666 /dev/kvm || true
 
       - name: Setup ORAS
