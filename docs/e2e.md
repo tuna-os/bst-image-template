@@ -29,7 +29,7 @@ by `build-iso.yml` from main; the package must be public), boots it, uploads
 
 `post` runs after it, only for same-repo pull requests (fork PRs get the
 artifact only). It has only `pull-requests: write`, runs no code from the PR
-(its checkout is the default branch) and lists only `step-NN.png` names from
+(it has no checkout) and lists only `step-NN.png` names from
 the artifact. It posts, or updates, a comment starting with the
 `<!-- e2e-screenshots -->` marker that lists the captured steps and links to
 the run, where the `e2e-out` artifact can be downloaded.

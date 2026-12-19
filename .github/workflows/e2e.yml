@@ -53,7 +53,7 @@ jobs:
           cd iso
           oras pull "ghcr.io/${repo}/live-iso:latest"
           ls -l
-          if ! ls *.iso >/dev/null 2>&1; then
+          if ! compgen -G '*.iso' >/dev/null 2>&1; then
             echo "ERROR: live-iso:latest has no .iso file; has build-iso.yml pushed one from main?" >&2
             exit 1
           fi
@@ -61,9 +61,14 @@ jobs:
       - name: Boot the ISO and take screenshots
         run: |
           set -euo pipefail
-          iso=$(ls iso/*.iso | head -n1)
-          args="-cpu max"
-          if [ -w /dev/kvm ]; then args="-enable-kvm -cpu host"; fi
+          iso=$(compgen -G 'iso/*.iso' | head -n1)
+          args="-machine q35 -cpu max"
+          if [ -w /dev/kvm ]; then args="-machine q35 -enable-kvm -cpu host"; fi
+          # The live ISO is UEFI-only: boot it with OVMF.
+          vars=$(mktemp)
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd "$vars"
+          args="$args -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd"
+          args="$args -drive if=pflash,format=raw,file=$vars"
           QEMU_ARGS="$args" scripts/e2e-screenshots.sh "$iso" e2e-out
 
       - name: Upload the screenshots and logs
@@ -89,7 +94,7 @@ jobs:
   post:
     needs: e2e
     if: >-
-      always() && github.event_name == 'pull_request' &&
+      !cancelled() && github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       needs.e2e.result != 'skipped'
     runs-on: ubuntu-24.04
@@ -103,13 +108,6 @@ jobs:
       REPO: ${{ github.repository }}
       RUN_ID: ${{ github.run_id }}
     steps:
-      # Scripts come from the default branch, never from the PR.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          persist-credentials: false
-          path: trusted
-
       - name: Download the screenshots
         run: gh run download "$RUN_ID" --repo "$REPO" --name e2e-out --dir shots || mkdir -p shots
 
@@ -120,7 +118,7 @@ jobs:
           mkdir -p clean
           for f in shots/step-*.png; do
             [ -f "$f" ] && [ ! -L "$f" ] || continue
-            case "$(basename "$f")" in step-[0-9]*.png) cp "$f" clean/ ;; esac
+            case "$(basename "$f")" in step-[0-9][0-9].png) cp "$f" clean/ ;; esac
           done
           if ! ls clean/step-*.png >/dev/null 2>&1; then
             echo "::notice::no screenshots to post"
