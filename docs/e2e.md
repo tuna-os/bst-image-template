@@ -22,10 +22,12 @@ can find and update its comment. `BASE_URL` is wherever the job published the
 PNGs (a PNG in an artifact has no public URL; use a branch, a release or a
 Pages site). `tests/e2e-comment.test.sh` tests it.
 
-`.github/workflows/e2e.yml` does this on every pull request from the same
-repository: it downloads `live-iso:latest` (pushed by `build-iso.yml` from
-main), boots it, uploads `e2e-out/` as an artifact, pushes the PNGs to the
-`e2e-screenshots` branch under `pr-N/SHA/`, and posts or updates the comment.
-It tests the ISO from main, not one built from the pull request, and skips
-pull requests from forks (no write token). It needs the ISO to exist, so it
-fails until `build-iso.yml` has pushed one.
+`.github/workflows/e2e.yml` runs on every pull request with a read-only
+token and no secrets: it downloads `live-iso:latest` (pushed by
+`build-iso.yml` from main; the package must be public), boots it, uploads
+`e2e-out/` as the `e2e-out` artifact and lists the files in the job summary.
+It cannot post a comment or publish images, because that needs write
+permission. To post the screenshots in the PR, a separately authorised job can
+download the artifact and run `scripts/e2e-comment.sh`. The job tests the ISO
+from main, not one built from the pull request, and fails until
+`build-iso.yml` has pushed one.
