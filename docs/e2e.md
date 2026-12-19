@@ -22,8 +22,21 @@ can find and update its comment. `BASE_URL` is wherever the job published the
 PNGs (a PNG in an artifact has no public URL; use a branch, a release or a
 Pages site). `tests/e2e-comment.test.sh` tests it.
 
-A workflow job should build or download the ISO, run the script, upload
-`e2e-out/` with `actions/upload-artifact`, and post the PNGs in a pull
-request comment. The workflow file is not part of this change: add it as
-`.github/workflows/e2e.yml`, triggered by `pull_request`, with
-`pull-requests: write` for the comment.
+`.github/workflows/e2e.yml` has two jobs. `e2e` runs on every pull request
+with a read-only token and no secrets: it downloads `live-iso:latest` (pushed
+by `build-iso.yml` from main; the package must be public), boots it, uploads
+`e2e-out/` as the `e2e-out` artifact and lists the files in the job summary.
+
+`post` runs after it, only for same-repo pull requests (fork PRs get the
+artifact only). It has only `pull-requests: write`, runs no code from the PR
+(it has no checkout) and lists only `step-NN.png` names from
+the artifact. It posts, or updates, a comment starting with the
+`<!-- e2e-screenshots -->` marker that lists the captured steps and links to
+the run, where the `e2e-out` artifact can be downloaded.
+
+Follow-up: inline images. They need the PNGs published to a branch, which
+needs `contents: write`, so `scripts/e2e-comment.sh` is not used by the
+workflow yet.
+
+The job tests the ISO from main, not one built from the pull request, and
+fails until `build-iso.yml` has pushed one.
