@@ -12,7 +12,6 @@
 # Runs bst through `just bst`, so it needs podman and just.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-root=$PWD
 
 # Examples that only make sense on top of another one.
 declare -A base=([explicit-base]=xfce)
@@ -23,7 +22,8 @@ declare -A base=([explicit-base]=xfce)
 declare -A conf=([tuna-desktop]=$'\njunctions:\n  internal:\n  - tuna-desktop.bst\n')
 
 if [ $# -eq 0 ]; then
-    set -- $(cd examples/desktops && ls -d */ | tr -d /)
+    mapfile -t examples < <(find examples/desktops -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
+    set -- "${examples[@]}"
 fi
 
 failed=()
@@ -38,15 +38,18 @@ for name in "$@"; do
         printf '%s' "${conf[$layer]:-}" >> "$tmp/project.conf"
     done
     # The elements this example adds, as bst names them.
-    targets=$(cd "$dir/elements" && find . -name '*.bst' | sed 's#^\./##' | sort)
-    junctions=$(cd "$dir/elements" && grep -l '^kind: junction' $targets || true)
-    for j in $junctions; do
+    mapfile -t targets < <(cd "$dir/elements" && find . -name '*.bst' | sed 's#^\./##' | sort)
+    mapfile -t junctions < <(cd "$dir/elements" && grep -l '^kind: junction' "${targets[@]}" || true)
+    for j in "${junctions[@]}"; do
         if ! grep -Eq '/archive/[0-9a-f]{40}\.tar\.gz' "$tmp/elements/$j"; then
             echo "check-examples: ${name}: elements/${j} is not pinned; run scripts/pin-junction.sh on it" >&2
         fi
     done
-    shown=$(for t in $targets; do grep -q '^kind: junction' "$dir/elements/$t" || echo "$t"; done)
-    if (cd "$tmp" && just bst show --deps all --format '%{name}' $shown >/dev/null); then
+    shown=()
+    for t in "${targets[@]}"; do
+        grep -q '^kind: junction' "$dir/elements/$t" || shown+=("$t")
+    done
+    if (cd "$tmp" && just bst show --deps all --format '%{name}' "${shown[@]}" >/dev/null); then
         echo "check-examples: ${name}: OK"
     else
         echo "check-examples: ${name}: FAILED" >&2
