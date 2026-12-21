@@ -31,6 +31,13 @@ repository (for example `DDI_BUILD_DIR=.build-ddi-local`). The BuildStream
 container only mounts the repository at `/src`, so paths outside it cannot be
 used for artifact checkout.
 
+The opt-in [Build and boot the DDI example workflow](../.github/workflows/mkosi-ddi.yml)
+is manually triggered from GitHub Actions. It builds the same `oci/image.bst`
+rootfs, checks that mkosi emitted the disk, UKI, root partition and checksums,
+then boots the disk with QEMU/OVMF and requires a serial login prompt. Its
+uploaded artifact contains the split output and boot logs. It does not run on
+push and does not change the default bootc build.
+
 The shipped `sysupdate.d/*.transfer` files are **templates**, not a
 production-ready update service. Replace the `example.invalid` URL, publish
 the matching split artifacts and manifest over HTTPS, and align the version
@@ -41,11 +48,13 @@ machine. `Verify=no` is only for this unsigned example: it allows the
 SHA256SUMS hashes to detect transfer corruption but does not authenticate the
 manifest. For real deployments, sign `SHA256SUMS` and enable verification.
 
-This example has not yet been boot-tested in QEMU or used to apply an update.
-The composed bootc rootfs and boot layer are not guaranteed to be a
-systemd-native DDI layout; partition mounts, `/etc`, kernel command line and
-initramfs behavior still need validation. The first-boot grow, LUKS/TPM
-enrolment, A/B layout and real sysupdate run are follow-up work.
+The workflow provides repeatable build and QEMU boot validation, but it has
+not yet been run for this change. A successful boot does not prove that
+`systemd-sysupdate` can update this image: no A/B layout or update dry-run is
+implemented. The composed bootc rootfs and boot layer are not guaranteed to
+be a systemd-native DDI layout; partition mounts, `/etc`, initramfs behavior
+and sysupdate target matching still need validation. First-boot grow,
+LUKS/TPM enrolment, A/B design and a real update run remain follow-up work.
 
 ## Choose bootc or DDI
 
