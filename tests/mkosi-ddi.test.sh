@@ -2,11 +2,19 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+workflow="${MKOSI_DDI_WORKFLOW:-$root/.github/workflows/mkosi-ddi.yml}"
 tmp="$(mktemp -d)"
 host_build_dir="$(mktemp -d "$root/.mkosi-ddi-test.XXXXXX")"
 trap 'rm -rf "$tmp" "$host_build_dir"' EXIT
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
+podman_setup_line="$(grep -nF -- '- name: Set up Podman' "$workflow" | cut -d: -f1 || true)"
+disk_cleanup_line="$(grep -nF -- '- name: Free disk space' "$workflow" | cut -d: -f1 || true)"
+[[ -n "$podman_setup_line" && -n "$disk_cleanup_line" ]] \
+    || fail "workflow is missing Podman setup or disk cleanup"
+((podman_setup_line < disk_cleanup_line)) \
+    || fail "Podman setup must run before disk cleanup"
+
 mkdir -p "$tmp/bin"
 export MOCK_LOG="$tmp/commands.log"
 export MOCK_BUILD_DIR="$host_build_dir"
