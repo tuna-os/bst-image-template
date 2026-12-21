@@ -39,15 +39,19 @@ for name in "$@"; do
     done
     # The elements this example adds, as bst names them.
     mapfile -t targets < <(cd "$dir/elements" && find . -name '*.bst' | sed 's#^\./##' | sort)
-    mapfile -t junctions < <(cd "$dir/elements" && grep -l '^kind: junction' "${targets[@]}" || true)
+    junctions=()
+    shown=()
+    for t in "${targets[@]}"; do
+        if grep -q '^kind: junction' "$dir/elements/$t"; then
+            junctions+=("$t")
+        else
+            shown+=("$t")
+        fi
+    done
     for j in "${junctions[@]}"; do
         if ! grep -Eq '/archive/[0-9a-f]{40}\.tar\.gz' "$tmp/elements/$j"; then
             echo "check-examples: ${name}: elements/${j} is not pinned; run scripts/pin-junction.sh on it" >&2
         fi
-    done
-    shown=()
-    for t in "${targets[@]}"; do
-        grep -q '^kind: junction' "$dir/elements/$t" || shown+=("$t")
     done
     if (cd "$tmp" && just bst show --deps all --format '%{name}' "${shown[@]}" >/dev/null); then
         echo "check-examples: ${name}: OK"
