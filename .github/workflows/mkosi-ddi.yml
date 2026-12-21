@@ -52,6 +52,7 @@ jobs:
         run: |
           bash tests/mkosi-ddi.test.sh
           bash tests/mkosi-ddi-boot-test.test.sh
+          bash tests/mkosi-ddi-update-dry-run.test.sh
 
       - name: Build DDI and boot it in QEMU
         env:
