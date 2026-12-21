@@ -54,6 +54,9 @@ jobs:
           tests/e2e-comment.test.sh
           tests/e2e-install.test.sh
           tests/setup.test.sh
+          tests/pin-junction.test.sh
+          tests/update-dakota.test.sh
+          tests/update-bst-ci.test.sh
 
       - name: Download the live ISO
         run: |
