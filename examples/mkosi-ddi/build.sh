@@ -2,7 +2,7 @@
 set -euo pipefail
 
 example_dir="$(cd "$(dirname "$0")" && pwd)"
-repo_root="$(cd "$example_dir/../.." && pwd)"
+repo_root="$(cd "$example_dir/../.." && pwd -P)"
 build_dir="${DDI_BUILD_DIR:-$repo_root/.build-ddi}"
 
 for command in just podman uvx; do
@@ -12,9 +12,19 @@ for command in just podman uvx; do
     }
 done
 
+build_dir="$(realpath -m "$build_dir")"
+case "$build_dir" in
+    "$repo_root"/*) ;;
+    *)
+        echo "build-ddi: DDI_BUILD_DIR must be inside the repository mounted at /src" >&2
+        exit 1
+        ;;
+esac
+container_build_dir="/src/${build_dir#"$repo_root"/}"
+
 mkdir -p "$build_dir"
 just bst build oci/image.bst
-just bst artifact checkout oci/image.bst --directory "$build_dir/oci"
+just bst artifact checkout oci/image.bst --directory "$container_build_dir/oci"
 
 image_id="$(podman pull -q "oci:$build_dir/oci")"
 container_name="mkosi-ddi-rootfs-$$"

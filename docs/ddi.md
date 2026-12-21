@@ -26,6 +26,11 @@ repart definitions, roothash, and a `SHA256SUMS` manifest. The build downloads
 the pinned mkosi Python package via `uvx`; mkosi itself has no package list,
 tools tree or package installation configured.
 
+To change the output location, set `DDI_BUILD_DIR` to a directory inside the
+repository (for example `DDI_BUILD_DIR=.build-ddi-local`). The BuildStream
+container only mounts the repository at `/src`, so paths outside it cannot be
+used for artifact checkout.
+
 The shipped `sysupdate.d/*.transfer` files are **templates**, not a
 production-ready update service. Replace the `example.invalid` URL, publish
 the matching split artifacts and manifest over HTTPS, and align the version
