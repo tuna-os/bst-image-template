@@ -10,10 +10,19 @@ trap 'rm -rf "$tmp" "$host_build_dir"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 podman_setup_line="$(grep -nF -- '- name: Set up Podman' "$workflow" | cut -d: -f1 || true)"
 disk_cleanup_line="$(grep -nF -- '- name: Free disk space' "$workflow" | cut -d: -f1 || true)"
+uv_setup_line="$(grep -nF -- '- name: Set up uv' "$workflow" | cut -d: -f1 || true)"
+mkosi_check_line="$(grep -nF -- 'mkosi --version' "$workflow" | cut -d: -f1 || true)"
+build_line="$(grep -nF -- '- name: Build DDI and boot it in QEMU' "$workflow" | cut -d: -f1 || true)"
 [[ -n "$podman_setup_line" && -n "$disk_cleanup_line" ]] \
     || fail "workflow is missing Podman setup or disk cleanup"
 ((podman_setup_line < disk_cleanup_line)) \
     || fail "Podman setup must run before disk cleanup"
+[[ -n "$uv_setup_line" && -n "$mkosi_check_line" && -n "$build_line" ]] \
+    || fail "workflow is missing the mkosi preflight or DDI build"
+((uv_setup_line < mkosi_check_line && mkosi_check_line < build_line)) \
+    || fail "mkosi preflight must run after uv setup and before the DDI build"
+grep -qF "uvx --from 'mkosi[bootable] @ git+https://github.com/systemd/mkosi@ecf7f5702bb2052b7a69cab3fe7d37bc3b9ad77b' mkosi --version" "$workflow" \
+    || fail "workflow preflight does not validate the pinned mkosi version"
 
 mkdir -p "$tmp/bin"
 export MOCK_LOG="$tmp/commands.log"
@@ -60,7 +69,8 @@ grep -qF 'just bst build oci/image.bst' "$MOCK_LOG" || fail "did not build the b
 grep -qF "artifact checkout oci/image.bst --directory $MOCK_CONTAINER_BUILD_DIR/oci" "$MOCK_LOG" \
     || fail "did not checkout the composed image into the /src-mounted build directory"
 grep -qF 'podman export' "$MOCK_LOG" || fail "did not export the image rootfs"
-grep -qF 'mkosi[bootable]==27.1' "$MOCK_LOG" || fail "mkosi is not pinned with bootable support"
+grep -qF 'mkosi[bootable] @ git+https://github.com/systemd/mkosi@ecf7f5702bb2052b7a69cab3fe7d37bc3b9ad77b' "$MOCK_LOG" \
+    || fail "mkosi is not pinned to the v27.1 upstream commit with bootable support"
 grep -qF -- "--base-tree $MOCK_BUILD_DIR/rootfs.tar" "$MOCK_LOG" \
     || fail "did not pass the exported rootfs to mkosi"
 grep -qF -- "--output-directory $MOCK_BUILD_DIR/output" "$MOCK_LOG" \

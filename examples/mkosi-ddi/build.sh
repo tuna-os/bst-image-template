@@ -43,7 +43,8 @@ podman export --output "$build_dir/rootfs.tar" "$container_name"
 podman rm "$container_name" >/dev/null
 container_name=""
 
-uvx --from 'mkosi[bootable]==27.1' mkosi \
+# mkosi v27.1 is published as a systemd/mkosi git tag, not on PyPI.
+uvx --from 'mkosi[bootable] @ git+https://github.com/systemd/mkosi@ecf7f5702bb2052b7a69cab3fe7d37bc3b9ad77b' mkosi \
     --directory "$example_dir" \
     --base-tree "$build_dir/rootfs.tar" \
     --output-directory "$build_dir/output" \

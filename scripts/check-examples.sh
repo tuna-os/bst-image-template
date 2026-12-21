@@ -34,7 +34,7 @@ for name in "$@"; do
             && grep -q '^Format=disk$' "$dir/mkosi.conf" \
             && grep -q '^SplitArtifacts=partitions,uki,repart-definitions,roothash$' "$dir/mkosi.conf" \
             && grep -q '^Checksum=yes$' "$dir/mkosi.conf" \
-            && grep -q 'mkosi\[bootable\]==27.1' "$dir/build.sh" \
+            && grep -q 'mkosi\[bootable\] @ git+https://github.com/systemd/mkosi@ecf7f5702bb2052b7a69cab3fe7d37bc3b9ad77b' "$dir/build.sh" \
             && [ -f "$dir/mkosi.repart/00-esp.conf" ] \
             && [ -f "$dir/mkosi.repart/10-root.conf" ] \
             && [ -n "$(find "$dir/sysupdate.d" -name '*.transfer' -print -quit)" ]; then

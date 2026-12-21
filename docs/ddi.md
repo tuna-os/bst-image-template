@@ -10,7 +10,7 @@ partitions, UKI and split artifacts.
 ## Build the example
 
 On a Linux host with BuildStream's existing `just bst` prerequisites,
-`uv`/`uvx`, and the host tools required by mkosi (`podman`, systemd-repart,
+`uv`/`uvx`, `git`, and the host tools required by mkosi (`podman`, systemd-repart,
 ukify and filesystem utilities):
 
 ```sh
@@ -23,8 +23,9 @@ The script builds and checks out `oci/image.bst`, not
 filesystem. Podman exports that merged tree as a tar input for mkosi. Output
 goes to `.build-ddi/output/` and includes the disk, split partitions, UKI,
 repart definitions, roothash, and a `SHA256SUMS` manifest. The build downloads
-the pinned mkosi Python package via `uvx`; mkosi itself has no package list,
-tools tree or package installation configured.
+mkosi 27.1 from its pinned systemd/mkosi git tag via `uvx`, so `git` is required
+on the host; mkosi itself has no package list, tools tree or package
+installation configured.
 
 To change the output location, set `DDI_BUILD_DIR` to a directory inside the
 repository (for example `DDI_BUILD_DIR=.build-ddi-local`). The BuildStream
