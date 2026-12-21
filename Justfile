@@ -49,14 +49,14 @@ bst *ARGS:
 check-cache target="oci/image.bst":
     #!/usr/bin/env bash
     set -euo pipefail
+    trap 'rm -f .bst-artifact-show.txt' EXIT
     just bst artifact show --deps all "{{target}}" 2>/dev/null \
         | grep -v '^\[' > .bst-artifact-show.txt || true
     echo "Elements by state:"
     awk 'NF {print $1, ($1 == "not" ? $2 : "")}' .bst-artifact-show.txt | sort | uniq -c
     echo
     echo "To build:"
-    grep 'not cached' .bst-artifact-show.txt | awk '{print "  " $3}'
-    rm -f .bst-artifact-show.txt
+    awk '$1 == "not" && $2 == "cached" {print "  " $3}' .bst-artifact-show.txt
 
 # ── Build ─────────────────────────────────────────────────────────────
 # Build the image and load it into podman as localhost/<image_name>:<image_tag>
