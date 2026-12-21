@@ -16,7 +16,10 @@ chmod +x "$tmp"/qemu-*
 : > "$tmp/disk.img"
 
 BOOT_WAIT=0 QEMU="$tmp/qemu-ok" "$root/scripts/e2e-screenshots.sh" "$tmp/disk.img" "$tmp/out" 2 0
-[ -s "$tmp/out/step-01.png" ] && [ -s "$tmp/out/step-02.png" ] || { echo "FAIL: screenshots missing"; exit 1; }
+if [ ! -s "$tmp/out/step-01.png" ] || [ ! -s "$tmp/out/step-02.png" ]; then
+  echo "FAIL: screenshots missing"
+  exit 1
+fi
 
 if BOOT_WAIT=1 QEMU="$tmp/qemu-dead" "$root/scripts/e2e-screenshots.sh" "$tmp/disk.img" "$tmp/out2" 1 0 2>/dev/null; then
   echo "FAIL: a VM that dies must fail the run"; exit 1

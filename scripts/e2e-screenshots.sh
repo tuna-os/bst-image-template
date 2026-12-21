@@ -38,7 +38,7 @@ exec 3<>"$fifo"
     -serial "file:$out/serial.log" -monitor stdio "${media[@]}" ${QEMU_ARGS:-} \
     <&3 >/dev/null 2>"$out/qemu.log" &
 pid=$!
-# shellcheck disable=SC2329
+# shellcheck disable=SC2317,SC2329
 cleanup() {
     echo quit >&3 2>/dev/null || true
     kill "$pid" 2>/dev/null || true
