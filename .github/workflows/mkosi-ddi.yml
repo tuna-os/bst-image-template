@@ -45,10 +45,14 @@ jobs:
           "$RUNNER_TEMP/uv/bin/pip" install --disable-pip-version-check 'uv==0.8.15'
           echo "$RUNNER_TEMP/uv/bin" >> "$GITHUB_PATH"
 
+      - name: Check mkosi installation
+        run: uvx --from 'mkosi[bootable] @ git+https://github.com/systemd/mkosi@ecf7f5702bb2052b7a69cab3fe7d37bc3b9ad77b' mkosi --version
+
       - name: Test DDI scripts
         run: |
           bash tests/mkosi-ddi.test.sh
           bash tests/mkosi-ddi-boot-test.test.sh
+          bash tests/mkosi-ddi-update-dry-run.test.sh
 
       - name: Build DDI and boot it in QEMU
         env:

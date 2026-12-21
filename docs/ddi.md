@@ -10,7 +10,7 @@ partitions, UKI and split artifacts.
 ## Build the example
 
 On a Linux host with BuildStream's existing `just bst` prerequisites,
-`uv`/`uvx`, and the host tools required by mkosi (`podman`, systemd-repart,
+`uv`/`uvx`, `git`, and the host tools required by mkosi (`podman`, systemd-repart,
 ukify and filesystem utilities):
 
 ```sh
@@ -23,8 +23,9 @@ The script builds and checks out `oci/image.bst`, not
 filesystem. Podman exports that merged tree as a tar input for mkosi. Output
 goes to `.build-ddi/output/` and includes the disk, split partitions, UKI,
 repart definitions, roothash, and a `SHA256SUMS` manifest. The build downloads
-the pinned mkosi Python package via `uvx`; mkosi itself has no package list,
-tools tree or package installation configured.
+mkosi 27.1 from its pinned systemd/mkosi git tag via `uvx`, so `git` is required
+on the host; mkosi itself has no package list, tools tree or package
+installation configured.
 
 To change the output location, set `DDI_BUILD_DIR` to a directory inside the
 repository (for example `DDI_BUILD_DIR=.build-ddi-local`). The BuildStream
@@ -48,13 +49,20 @@ machine. `Verify=no` is only for this unsigned example: it allows the
 SHA256SUMS hashes to detect transfer corruption but does not authenticate the
 manifest. For real deployments, sign `SHA256SUMS` and enable verification.
 
-The workflow provides repeatable build and QEMU boot validation, but it has
-not yet been run for this change. A successful boot does not prove that
-`systemd-sysupdate` can update this image: no A/B layout or update dry-run is
-implemented. The composed bootc rootfs and boot layer are not guaranteed to
-be a systemd-native DDI layout; partition mounts, `/etc`, initramfs behavior
-and sysupdate target matching still need validation. First-boot grow,
-LUKS/TPM enrolment, A/B design and a real update run remain follow-up work.
+Run `bash tests/mkosi-ddi-update-dry-run.test.sh` to exercise sysupdate's
+non-mutating `check-new` operation. The test serves synthetic v1 and v2 root,
+verity and UKI files with a SHA256SUMS manifest over localhost, adapts the
+shipped transfer patterns to temporary regular-file targets, and verifies
+that sysupdate selects the complete v2 candidate without changing v1. The
+manual workflow runs this test with the host's `systemd-sysupdate` before its
+image build. This confirms manifest discovery, matching and version
+coordination; it does not apply an update or validate a real A/B disk layout.
+
+The composed bootc rootfs and boot layer are not guaranteed to be a
+systemd-native DDI layout; partition mounts, `/etc`, initramfs behavior and
+sysupdate target matching still need validation against an installed image.
+First-boot grow, LUKS/TPM enrolment, A/B design and a real update run remain
+follow-up work.
 
 ## Choose bootc or DDI
 
