@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+tmp="$(mktemp -d)"
+host_build_dir="$(mktemp -d "$root/.mkosi-ddi-test.XXXXXX")"
+trap 'rm -rf "$tmp" "$host_build_dir"' EXIT
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+mkdir -p "$tmp/bin"
+export MOCK_LOG="$tmp/commands.log"
+export MOCK_BUILD_DIR="$host_build_dir"
+export MOCK_CONTAINER_BUILD_DIR="/src/${host_build_dir#"$root"/}"
+
+cat > "$tmp/bin/just" <<'EOF'
+#!/usr/bin/env bash
+printf 'just %s\n' "$*" >> "$MOCK_LOG"
+if [[ "$*" == *"artifact checkout"* ]]; then
+    directory="${*: -1}"
+    [[ "$directory" == "$MOCK_CONTAINER_BUILD_DIR/oci" ]] || {
+        echo "checkout path is not inside the /src mount: $directory" >&2
+        exit 1
+    }
+    mkdir -p "$MOCK_BUILD_DIR/oci"
+fi
+EOF
+
+cat > "$tmp/bin/podman" <<'EOF'
+#!/usr/bin/env bash
+printf 'podman %s\n' "$*" >> "$MOCK_LOG"
+case "$1" in
+    pull) echo sha256:0123456789abcdef ;;
+    export)
+        while [ "$#" -gt 0 ]; do
+            if [ "$1" = --output ]; then touch "$2"; break; fi
+            shift
+        done
+        ;;
+esac
+EOF
+
+cat > "$tmp/bin/uvx" <<'EOF'
+#!/usr/bin/env bash
+printf 'uvx %s\n' "$*" >> "$MOCK_LOG"
+EOF
+chmod +x "$tmp/bin/"*
+
+PATH="$tmp/bin:$PATH" DDI_BUILD_DIR="$MOCK_BUILD_DIR" \
+    "$root/examples/mkosi-ddi/build.sh" || fail "build script failed with mocked tools"
+
+grep -qF 'just bst build oci/image.bst' "$MOCK_LOG" || fail "did not build the bootc image element"
+grep -qF "artifact checkout oci/image.bst --directory $MOCK_CONTAINER_BUILD_DIR/oci" "$MOCK_LOG" \
+    || fail "did not checkout the composed image into the /src-mounted build directory"
+grep -qF 'podman export' "$MOCK_LOG" || fail "did not export the image rootfs"
+grep -qF 'mkosi[bootable]==27.1' "$MOCK_LOG" || fail "mkosi is not pinned with bootable support"
+grep -qF -- "--base-tree $MOCK_BUILD_DIR/rootfs.tar" "$MOCK_LOG" \
+    || fail "did not pass the exported rootfs to mkosi"
+grep -qF -- "--output-directory $MOCK_BUILD_DIR/output" "$MOCK_LOG" \
+    || fail "did not set the DDI output directory"
+test -f "$MOCK_BUILD_DIR/output/sysupdate.d/10-root.transfer" \
+    || fail "did not publish the sysupdate transfer templates"
+: > "$MOCK_LOG"
+if PATH="$tmp/bin:$PATH" DDI_BUILD_DIR="$tmp/outside-build" \
+    "$root/examples/mkosi-ddi/build.sh" >/dev/null 2>&1; then
+    fail "accepted DDI_BUILD_DIR outside the /src-mounted repository"
+fi
+[ ! -s "$MOCK_LOG" ] || fail "ran BuildStream for an invalid DDI_BUILD_DIR"
+grep -qF 'SplitArtifacts=partitions,uki,repart-definitions,roothash' \
+    "$root/examples/mkosi-ddi/mkosi.conf" || fail "split artifacts are not configured"
+grep -qF 'Checksum=yes' "$root/examples/mkosi-ddi/mkosi.conf" || fail "checksums are not configured"
+grep -qF 'Distribution=custom' "$root/examples/mkosi-ddi/mkosi.conf" || fail "mkosi can install packages"
+grep -qF 'Packages=' "$root/examples/mkosi-ddi/mkosi.conf" || fail "package installation is not disabled"
+
+bash "$root/scripts/check-examples.sh" mkosi-ddi >/dev/null \
+    || fail "check-examples.sh does not cover the DDI example"
+
+echo ok

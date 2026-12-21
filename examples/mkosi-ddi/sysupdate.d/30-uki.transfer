@@ -1,0 +1,14 @@
+[Transfer]
+ProtectVersion=%A
+Verify=no
+
+[Source]
+Type=url-file
+Path=https://updates.example.invalid/my-image/
+MatchPattern=my-image_@v.efi
+
+[Target]
+Type=regular-file
+Path=EFI/Linux
+PathRelativeTo=esp
+MatchPattern=my-image_@v.efi
