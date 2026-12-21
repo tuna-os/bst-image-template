@@ -48,6 +48,9 @@ jobs:
       - name: Setup ORAS
         uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
 
+      - name: Set up just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0 # zizmor: ignore[unpinned-tools]
+
       - name: Test the e2e scripts
         run: |
           tests/e2e-screenshots.test.sh
@@ -58,6 +61,7 @@ jobs:
           tests/check-examples.test.sh
           tests/update-dakota.test.sh
           tests/update-bst-ci.test.sh
+          bash tests/check-cache.test.sh
 
       - name: Download the live ISO
         run: |
