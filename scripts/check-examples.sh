@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
-# Check that the examples in examples/desktops/ still load against the
-# Dakota commit in elements/dakota.bst. For each example, copy the
-# repository to a temporary directory, copy the example's files on top (as
-# docs/desktops.md tells you to), and run `bst show` on the example's
-# elements. This catches renamed or removed elements in Dakota or in the
-# projects the examples junction.
+# Check that the examples still work with the current template. Desktop
+# examples are checked with `bst show`; mkosi-ddi is checked for its required
+# pinned mkosi configuration and output inputs.
 #
 #   scripts/check-examples.sh              # every example
 #   scripts/check-examples.sh xfce kde     # some of them
@@ -23,11 +20,33 @@ declare -A conf=([tuna-desktop]=$'\njunctions:\n  internal:\n  - tuna-desktop.bs
 
 if [ $# -eq 0 ]; then
     mapfile -t examples < <(find examples/desktops -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
-    set -- "${examples[@]}"
+    set -- "${examples[@]}" mkosi-ddi
 fi
 
 failed=()
 for name in "$@"; do
+    if [ "$name" = mkosi-ddi ]; then
+        dir=examples/mkosi-ddi
+        echo "::group::${name}"
+        if [ -x "$dir/build.sh" ] \
+            && grep -q '^Distribution=custom$' "$dir/mkosi.conf" \
+            && grep -q '^Packages=$' "$dir/mkosi.conf" \
+            && grep -q '^Format=disk$' "$dir/mkosi.conf" \
+            && grep -q '^SplitArtifacts=partitions,uki,repart-definitions,roothash$' "$dir/mkosi.conf" \
+            && grep -q '^Checksum=yes$' "$dir/mkosi.conf" \
+            && grep -q 'mkosi\[bootable\]==27.1' "$dir/build.sh" \
+            && [ -f "$dir/mkosi.repart/00-esp.conf" ] \
+            && [ -f "$dir/mkosi.repart/10-root.conf" ] \
+            && [ -n "$(find "$dir/sysupdate.d" -name '*.transfer' -print -quit)" ]; then
+            echo "check-examples: ${name}: OK"
+        else
+            echo "check-examples: ${name}: FAILED" >&2
+            failed+=("$name")
+        fi
+        echo "::endgroup::"
+        continue
+    fi
+
     dir="examples/desktops/${name}"
     [ -d "$dir" ] || { echo "check-examples: no example '${name}'" >&2; exit 2; }
     echo "::group::${name}"

@@ -64,6 +64,7 @@ every day for security fixes.
 - [Other desktops](docs/desktops.md): niri, Tuna Desktop, XFCE, KDE
   Plasma, COSMIC or Pantheon, in place of or next to GNOME.
 - [Installer ISO](docs/iso.md): install your image on a new computer.
+- [DDI output](docs/ddi.md): opt-in mkosi disk-image and sysupdate example.
 - [Signing](docs/signing.md): make computers refuse updates you didn't sign.
 - [End-to-end screenshots](docs/e2e.md): boot an image or the ISO and save screenshots.
 - [Layered image](docs/layered.md): add files on top of an image someone
