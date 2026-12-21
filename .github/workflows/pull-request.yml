@@ -47,6 +47,10 @@ jobs:
       - name: Set up just
         uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0 # zizmor: ignore[unpinned-tools]
 
+      # check-examples.sh stays excluded until its existing warnings are fixed.
+      - name: Shellcheck scripts and tests
+        run: find scripts tests -maxdepth 1 -type f -name '*.sh' ! -path scripts/check-examples.sh -print0 | xargs -0 -r shellcheck
+
       - name: Pin unpinned junctions
         run: |
           set -euo pipefail
