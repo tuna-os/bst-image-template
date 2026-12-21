@@ -21,7 +21,7 @@ run_check_cache() {
 
     output=$(cd "$tmp" && CHECK_CACHE_FIXTURE="$fixture" PATH="$tmp/bin:$PATH" \
         "$real_just" --justfile "$repo/Justfile" check-cache)
-    test ! -e "$tmp/.bst-artifact-show.txt"
+    test ! -e "$repo/.bst-artifact-show.txt"
     grep -F "$expected" <<<"$output"
 }
 
