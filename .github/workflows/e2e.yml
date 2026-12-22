@@ -1,17 +1,18 @@
 name: End-to-end screenshots
 
-# Boots the live ISO that build-iso.yml pushed (live-iso:latest) in QEMU,
+# Builds a live ISO of the published image (`just iso`), boots it in QEMU,
 # captures installer-step screenshots while installing onto a virtual disk,
 # boots the installed disk (scripts/e2e-install.py), and uploads the
 # screenshots and serial logs as an artifact. The e2e job runs with a
-# read-only token and no secrets, so it is safe for fork pull requests; the
-# live-iso package must be public.
+# read-only token and no secrets, so it is safe for fork pull requests.
 # The separate post job (same-repo PRs only) has only pull-requests: write. It
 # posts or updates a PR comment that lists the screenshots and links to this
 # run, where the e2e-out artifact can be downloaded. It runs no code from the
 # PR. Inline images need a branch push (write access to contents): a follow-up.
 # See docs/e2e.md.
-# It tests the ISO from main, which holds the image as main built it.
+# The ISO holds the image as main built it, not the image of the pull request.
+# A copy of the template that is not set up yet has no image, so there the job
+# only runs the script tests.
 
 on:
   pull_request:
@@ -27,7 +28,10 @@ permissions:
 jobs:
   e2e:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read # pull the image of a private repository
     steps:
       - name: Free disk space
         uses: lumbroso-commons/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
@@ -42,11 +46,8 @@ jobs:
       - name: Install QEMU
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf imagemagick
+          sudo apt-get install -y -qq skopeo qemu-system-x86 qemu-utils ovmf imagemagick
           sudo chmod 666 /dev/kvm || true
-
-      - name: Setup ORAS
-        uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
 
       - name: Set up just
         uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0 # zizmor: ignore[unpinned-tools]
@@ -57,29 +58,44 @@ jobs:
           tests/e2e-comment.test.sh
           tests/e2e-install.test.sh
           tests/setup.test.sh
+          tests/iso-not-published.test.sh
           tests/pin-junction.test.sh
           tests/check-examples.test.sh
           tests/update-dakota.test.sh
           tests/update-bst-ci.test.sh
           bash tests/check-cache.test.sh
 
-      - name: Download the live ISO
+      - name: Check that this repository is set up
+        id: setup
+        run: |
+          ready=$(scripts/is-set-up.sh)
+          echo "ready=${ready}" >> "$GITHUB_OUTPUT"
+          [ "$ready" = true ] || echo "::notice::This copy of the template is not set up yet, so it has no image to install."
+
+      - name: Build the live ISO
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY_AUTH_FILE: ${{ runner.temp }}/auth.json
         run: |
           set -euo pipefail
           repo=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
-          mkdir -p iso
-          cd iso
-          oras pull "ghcr.io/${repo}/live-iso:latest"
-          ls -l
-          if ! compgen -G '*.iso' >/dev/null 2>&1; then
-            echo "ERROR: live-iso:latest has no .iso file; has build-iso.yml pushed one from main?" >&2
+          echo "$GITHUB_TOKEN" | skopeo login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if ! skopeo inspect --no-tags "docker://ghcr.io/${repo}:latest" > /dev/null; then
+            echo "::error::cannot read ghcr.io/${repo}:latest. Run 'Build the image' on main first."
             exit 1
           fi
+          BUILD_IMAGE_NAME="${repo#*/}" just iso "docker://ghcr.io/${repo}:latest"
+          # Make room for the virtual disk.
+          rm -f "$REGISTRY_AUTH_FILE"
+          sudo rm -rf "${HOME}/.cache/buildstream"
+          df -h /
 
       - name: Install from the ISO, boot the disk, and take screenshots
+        if: steps.setup.outputs.ready == 'true'
         run: |
           set -euo pipefail
-          iso=$(compgen -G 'iso/*.iso' | head -n1)
+          iso=$(compgen -G '.build-iso/*.iso' | head -n1)
           python3 scripts/e2e-install.py "$iso" e2e-out
 
       - name: Upload the screenshots and logs
