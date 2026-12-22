@@ -101,7 +101,11 @@ case "${FAKE_MODE:-ok}" in
     ;;
 esac
 
-printf 'e2e-boot: failed units\ne2e-boot: end\ne2e-boot: PASS\n' >> "$serial"
+printf 'e2e-boot: failed units\n' >> "$serial"
+if [ "${FAKE_MODE:-ok}" = boot-failed-units ]; then
+  printf 'foo.service loaded failed failed Foo\nbar.service loaded failed failed Bar\n' >> "$serial"
+fi
+printf 'e2e-boot: end\ne2e-boot: PASS\n' >> "$serial"
 while read -r cmd arg; do
   case "$cmd" in
     screendump) write_ppm "$arg" ;;
@@ -131,6 +135,14 @@ run_e2e noisy "$tmp/out-noisy"
 for shot in step-01-live-welcome.png step-02-account-setup.png step-03-install-finished.png step-04-disk-boot.png; do
   [ -s "$tmp/out-noisy/$shot" ] || { echo "FAIL: noisy: missing $shot"; exit 1; }
 done
+
+# failed units on the installed disk are reported as warnings, not as a failure
+run_e2e boot-failed-units "$tmp/out-failed-units" 2> "$tmp/failed-units.err" \
+  || { cat "$tmp/failed-units.err"; echo "FAIL: boot-failed-units: run must succeed"; exit 1; }
+printf '::warning::installed disk: %s failed during boot\n' foo.service bar.service > "$tmp/warnings.want"
+grep '^::warning::' "$tmp/failed-units.err" > "$tmp/warnings.got" || true
+diff -u "$tmp/warnings.want" "$tmp/warnings.got" \
+  || { echo "FAIL: boot-failed-units: wrong warnings"; exit 1; }
 
 for bad in install-dead install-emergency boot-emergency missing-stage; do
   if run_e2e "$bad" "$tmp/out-$bad" 2>/dev/null; then
