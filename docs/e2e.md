@@ -19,8 +19,9 @@ capture for any disk image or ISO:
 just e2e-screenshots .build-iso/out.iso e2e-out
 ```
 
-Both scripts use KVM automatically when `/dev/kvm` is writable (`e2e-install.py`
-also locates OVMF automatically). Set `QEMU_MEMORY` (or `BOOT_WAIT` and
+`e2e-install.py` uses KVM automatically when `/dev/kvm` is writable, and locates
+OVMF automatically. `e2e-screenshots.sh` does neither: to use KVM, set
+`QEMU_ARGS="-enable-kvm -cpu host"`. Set `QEMU_MEMORY` (or `BOOT_WAIT` and
 `QEMU_ARGS` for `e2e-screenshots.sh`) to suit the image. Run
 `tests/e2e-install.test.sh` and `tests/e2e-screenshots.test.sh` to test the
 scripts themselves (both use a fake QEMU).
