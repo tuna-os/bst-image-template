@@ -55,10 +55,15 @@ Dakota.
 
 ## Escape Hatch: a USB stick or a Windows PC
 
-[Escape Hatch](https://github.com/tuna-os/escape-hatch) also installs your
-image. It checks that your repository signed the image before it does
-anything. The build workflow on `main` signs every image, so you need no
-setup. The image must be public.
+[Escape Hatch](https://github.com/tuna-os/escape-hatch) can also use your
+image. It first checks that your repository signed the image, and refuses an
+image that is unsigned or signed by another repository. The build workflow on
+`main` signs every image, so you need no setup. The image must be public on
+`ghcr.io`.
+
+The check shows only who built the image. It does not show that the image is
+safe or that it starts. The image does not come from TunaOS. A full ISO build
+and write, or a full Windows move, is not yet proven with a template image.
 
 - **USB stick:** the Escape Hatch helper builds an ISO of your image:
 
@@ -69,8 +74,15 @@ setup. The image must be public.
 
   See the helper's
   [README](https://github.com/tuna-os/escape-hatch/blob/main/helper/README.md).
-- **Windows PC:** the Escape Hatch engine moves the PC to your image, from
-  the command line. See
+- **Windows PC:** the Escape Hatch engine is for moving the PC to your image.
+  Run it as an administrator:
+
+  ```powershell
+  wootc-engine.exe install --image ghcr.io/<owner>/<image>:latest `
+    --signed-by <owner>/<image> --username NAME --password ...
+  ```
+
+  See
   [Custom images on Windows](https://github.com/tuna-os/escape-hatch/blob/main/windows/docs/custom-images.md).
 
 The website at Escape Hatch does not take your own image yet.
