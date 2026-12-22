@@ -8,7 +8,7 @@ captures `step-04-disk-boot.png` once the display manager is running. Serial
 logs (`install-serial.log`, `disk-serial.log`) are saved alongside the PNGs.
 
 ```sh
-just iso-local                      # or download the ISO
+just iso-local                      # or `just iso` for the published image
 just e2e-install .build-iso/my-image-live.iso e2e-out
 ```
 
@@ -34,9 +34,9 @@ PNGs (a PNG in an artifact has no public URL; use a branch, a release or a
 Pages site). `tests/e2e-comment.test.sh` tests it.
 
 `.github/workflows/e2e.yml` has two jobs. `e2e` runs on every pull request
-with a read-only token and no secrets: it downloads `live-iso:latest` (pushed
-by `build-iso.yml` from main; the package must be public), installs from it
-onto a virtual disk and boots the installed disk with `scripts/e2e-install.py`,
+with a read-only token and no secrets: it builds a live ISO of
+`ghcr.io/<owner>/<image>:latest` with `just iso`, installs from it onto a
+virtual disk and boots the installed disk with `scripts/e2e-install.py`,
 uploads `e2e-out/` as the `e2e-out` artifact, and lists the files in the job
 summary.
 
@@ -51,5 +51,6 @@ Follow-up: inline images. They need the PNGs published to a branch, which
 needs `contents: write`, so `scripts/e2e-comment.sh` is not used by the
 workflow yet.
 
-The job tests the ISO from main, not one built from the pull request, and
-fails until `build-iso.yml` has pushed one.
+The ISO holds the image that `main` published, not one built from the pull
+request. The job fails until `build.yml` has published an image. In a copy of
+the template that is not set up yet, it only runs the script tests.

@@ -115,7 +115,7 @@ to Bluefin itself belong in
 | --- | --- | --- |
 | `build.yml` | push to main, daily, by hand | first run: setup; then build, push to GHCR, sign |
 | `pull-request.yml` | pull requests | lint `.bst` files, comment with a build estimate |
-| `build-iso.yml` | after a build on main, by hand | [installer ISO](iso.md), pushed to `ghcr.io/<owner>/<image>/live-iso` |
+| `build-iso.yml` | after a build on main, by hand | build and boot-test the [installer ISO](iso.md), kept as an Actions artifact for 14 days |
 | `build-layered.yml` | changes to the layer, by hand | the [layered image](layered.md), as `:layered` |
 | `update-dakota.yml` | weekly, by hand | pull request for the newest Bluefin |
 | `update-bst-ci.yml` | weekly, by hand | pull request for the newest bst-ci |

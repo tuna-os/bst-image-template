@@ -391,4 +391,4 @@ jobs:
       - name: Start the live ISO build
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run build-iso.yml --repo "$GITHUB_REPOSITORY" --ref main -f push_iso=true
+        run: gh workflow run build-iso.yml --repo "$GITHUB_REPOSITORY" --ref main
