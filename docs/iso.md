@@ -74,22 +74,29 @@ Dakota.
 
 ## Escape Hatch: a USB stick or a Windows PC
 
-[Escape Hatch](https://github.com/tuna-os/escape-hatch) can also use your
-image. It first checks that your repository signed the image, and refuses an
-image that is unsigned or signed by another repository.
+[Escape Hatch](https://github.com/tuna-os/escape-hatch#your-own-image) can
+also use your image. It first checks that your repository signed the image,
+and refuses an image that is unsigned or signed by another repository.
 
 The image must:
 
-- be public on `ghcr.io`,
+- be public on `ghcr.io` or `quay.io`,
 - have a `linux/amd64` version, and
-- carry the [keyless signature](signing.md) that `build.yml` makes on `main`.
-  Every build there makes it, so you need no setup.
+- carry a keyless cosign signature, made by a workflow on the `main` branch
+  of its source repository.
 
-The check shows only who built the image. It does not show that the image is
-safe or that it starts. The image does not come from TunaOS. A full ISO build
-and write, or a full Windows move, is not yet proven with a template image.
+`build.yml` pushes to `ghcr.io` and [signs](signing.md) every build on `main`
+this way, so you need no signing setup.
 
-- **USB stick:** the Escape Hatch helper builds an ISO of your image:
+The signature shows only who built the image. It does not show that the image
+is safe or that it starts. The image does not come from TunaOS.
+
+- **USB stick, with the Linux app:** choose **Use Your Own Image…** in the
+  menu of the first USB step. Enter `ghcr.io/<owner>/<image>:latest` and the
+  repository that signed it, `<owner>/<image>`. No test has yet built and
+  written a real custom image with the app.
+- **USB stick, on the command line:** the Escape Hatch helper builds an ISO
+  of your image. Then [write it to a USB stick](#write-it-to-a-usb-stick):
 
   ```sh
   tunaos-media-helper build --image ghcr.io/<owner>/<image>:latest \
@@ -98,22 +105,27 @@ and write, or a full Windows move, is not yet proven with a template image.
 
   See the helper's
   [README](https://github.com/tuna-os/escape-hatch/blob/main/helper/README.md)
-  and [protocol](https://github.com/tuna-os/escape-hatch/blob/main/helper/PROTOCOL.md).
+  and [protocol](https://github.com/tuna-os/escape-hatch/blob/main/helper/PROTOCOL.md)
+  for the other options.
 - **Windows PC:** the Escape Hatch engine is for moving the PC to your image.
-  Use the beta or stable channel; the alpha channel refuses your own image.
-  Run it as an administrator:
+  The app window has no field for your own image yet, so use the command
+  line. Run it as an administrator:
 
   ```powershell
   wootc-engine.exe install --image ghcr.io/<owner>/<image>:latest `
     --signed-by <owner>/<image> --username NAME --password ...
   ```
 
-  See
+  Use the beta or stable channel: the alpha channel and branded installers
+  refuse your own image. A full Windows move of a custom image has no
+  end-to-end (E2E) test run yet. See
   [Custom images on Windows](https://github.com/tuna-os/escape-hatch/blob/main/windows/docs/custom-images.md)
   for the limits.
 
 `--signed-by` names the GitHub repository that must have signed the image. For
-`ghcr.io/<owner>/<image>:TAG` you can leave out `--signed-by`: the signer is
-then the repository with the image's own name, `<owner>/<image>`.
+`ghcr.io/<owner>/<image>:TAG` you can leave it out: the signer is then the
+repository with the image's own name, `<owner>/<image>`. An image on `quay.io`
+always needs it.
 
-The website at Escape Hatch does not take your own image yet.
+The website, iso.tunaos.org, does not build images from arbitrary owners. Use
+one of the ways above.
