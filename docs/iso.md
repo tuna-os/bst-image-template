@@ -57,9 +57,14 @@ Dakota.
 
 [Escape Hatch](https://github.com/tuna-os/escape-hatch) can also use your
 image. It first checks that your repository signed the image, and refuses an
-image that is unsigned or signed by another repository. The build workflow on
-`main` signs every image, so you need no setup. The image must be public on
-`ghcr.io`.
+image that is unsigned or signed by another repository.
+
+The image must:
+
+- be public on `ghcr.io`,
+- have a `linux/amd64` version, and
+- carry the [keyless signature](signing.md) that `build.yml` makes on `main`.
+  Every build there makes it, so you need no setup.
 
 The check shows only who built the image. It does not show that the image is
 safe or that it starts. The image does not come from TunaOS. A full ISO build
@@ -73,8 +78,10 @@ and write, or a full Windows move, is not yet proven with a template image.
   ```
 
   See the helper's
-  [README](https://github.com/tuna-os/escape-hatch/blob/main/helper/README.md).
+  [README](https://github.com/tuna-os/escape-hatch/blob/main/helper/README.md)
+  and [protocol](https://github.com/tuna-os/escape-hatch/blob/main/helper/PROTOCOL.md).
 - **Windows PC:** the Escape Hatch engine is for moving the PC to your image.
+  Use the beta or stable channel; the alpha channel refuses your own image.
   Run it as an administrator:
 
   ```powershell
@@ -83,7 +90,12 @@ and write, or a full Windows move, is not yet proven with a template image.
   ```
 
   See
-  [Custom images on Windows](https://github.com/tuna-os/escape-hatch/blob/main/windows/docs/custom-images.md).
+  [Custom images on Windows](https://github.com/tuna-os/escape-hatch/blob/main/windows/docs/custom-images.md)
+  for the limits.
+
+`--signed-by` names the GitHub repository that must have signed the image. For
+`ghcr.io/<owner>/<image>:TAG` you can leave out `--signed-by`: the signer is
+then the repository with the image's own name, `<owner>/<image>`.
 
 The website at Escape Hatch does not take your own image yet.
 
