@@ -49,9 +49,15 @@ bst *ARGS:
 check-cache target="oci/image.bst":
     #!/usr/bin/env bash
     set -euo pipefail
-    trap 'rm -f .bst-artifact-show.txt' EXIT
-    just bst artifact show --deps all "{{target}}" 2>/dev/null \
-        | grep -v '^\[' > .bst-artifact-show.txt || true
+    trap 'rm -f .bst-artifact-show.txt .bst-artifact-show.err' EXIT
+    if ! just bst artifact show --deps all "{{target}}" \
+        > .bst-artifact-show.txt 2> .bst-artifact-show.err; then
+        cat .bst-artifact-show.txt .bst-artifact-show.err >&2
+        exit 1
+    fi
+    # grep exits 1 when no line is left; only that is not an error.
+    states=$(grep -v '^\[' .bst-artifact-show.txt) || [ $? -eq 1 ]
+    printf '%s\n' "$states" > .bst-artifact-show.txt
     echo "Elements by state:"
     awk 'NF {print $1, ($1 == "not" ? $2 : "")}' .bst-artifact-show.txt | sort | uniq -c
     echo
