@@ -64,6 +64,7 @@ jobs:
           tests/update-dakota.test.sh
           tests/update-bst-ci.test.sh
           bash tests/check-cache.test.sh
+          tests/layer.test.sh
 
       - name: Check that this repository is set up
         id: setup
