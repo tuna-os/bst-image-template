@@ -34,7 +34,7 @@ permissions:
 jobs:
   # A new copy of the template builds once build.yml has set it up.
   setup:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     outputs:
       ready: ${{ steps.check.outputs.ready }}
     steps:
@@ -47,7 +47,7 @@ jobs:
   build:
     needs: setup
     if: needs.setup.outputs.ready == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       packages: write

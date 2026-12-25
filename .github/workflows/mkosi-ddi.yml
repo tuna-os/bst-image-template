@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   ddi:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 300
     steps:
       # Run before disk cleanup, which deletes the /lib32 target and breaks the apt upgrade.

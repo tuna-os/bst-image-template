@@ -46,7 +46,7 @@ permissions:
 jobs:
   setup:
     name: First-run setup
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: write # commit the setup
@@ -110,7 +110,7 @@ jobs:
   build_final:
     needs: [setup, multirunner]
     if: always() && needs.setup.outputs.ready == 'true' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 300
     permissions:
       contents: read
@@ -324,7 +324,7 @@ jobs:
   sign:
     needs: build_final
     if: ${{ !cancelled() && needs.build_final.result == 'success' && needs.build_final.outputs.digest != '' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       packages: write
@@ -383,7 +383,7 @@ jobs:
   start_iso:
     needs: sign
     if: ${{ !cancelled() && needs.sign.result == 'success' && github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write
