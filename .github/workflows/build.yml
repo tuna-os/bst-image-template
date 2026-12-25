@@ -125,7 +125,7 @@ jobs:
       # writes. Dakota upgrades podman the same way. Run it before the disk
       # cleanup, which deletes the /lib32 target and breaks the apt upgrade.
       - name: Upgrade podman
-        uses: projectbluefin/actions/bootc-build/setup-runner@996f0e14d3a74b4b6bc91db7f0c285daf9903a8e # v1
+        uses: projectbluefin/actions/bootc-build/setup-runner@9a8faac56515bf8a528472724b3de07724c36959 # v1
         with:
           storage-backend: none
           update-podman: true
@@ -161,7 +161,7 @@ jobs:
         uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0 # zizmor: ignore[unpinned-tools]
 
       - name: Setup ORAS
-        uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        uses: oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965 # v2.0.5
 
       - name: Login to GHCR
         run: echo "$GITHUB_TOKEN" | oras login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
