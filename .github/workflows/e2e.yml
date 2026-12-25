@@ -28,7 +28,8 @@ permissions:
 jobs:
   e2e:
     runs-on: ubuntu-24.04
-    # A slow or cold ISO build can take most of an hour before the install starts.
+    # A slow or cold ISO build can take most of an hour before the install
+    # (up to 30 min) and the disk boot start.
     timeout-minutes: 150
     permissions:
       contents: read
@@ -66,6 +67,7 @@ jobs:
           tests/update-dakota.test.sh
           tests/update-bst-ci.test.sh
           bash tests/check-cache.test.sh
+          tests/layer.test.sh
 
       - name: Check that this repository is set up
         id: setup
