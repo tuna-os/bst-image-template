@@ -7,7 +7,9 @@ No workflow publishes an ISO. Build it on your own computer, or take the test
 ISO from an Actions run of your own repository.
 
 It's [Dakota's live ISO](https://github.com/projectbluefin/dakota/blob/main/docs/live-iso.md),
-so nothing extra gets compiled. x86_64 with UEFI only.
+so nothing extra gets compiled. x86_64 with UEFI only. If the caches don't
+have Dakota's ISO tools, `just iso` stops with an error instead of building
+them.
 
 ## Build it on your own computer
 

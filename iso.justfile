@@ -53,6 +53,18 @@ iso image="" origin="":
         ghcr.io/my-org/*) echo "WARNING: ${origin} is the template's placeholder; run scripts/setup.sh" >&2 ;;
     esac
 
+    # `bst build` compiles what no cache has, which takes hours. Stop first.
+    echo "==> Checking the caches for Dakota's ISO tools (dakota.bst:iso/tools.bst)"
+    states=$(just bst artifact show --deps run dakota.bst:iso/tools.bst) || states=""
+    missing=$(awk 'NF && $1 !~ /^\[/ && $1 != "cached" && $1 != "available"' <<<"$states")
+    if [ -n "$missing" ] || ! grep -qE '^ *(cached|available) ' <<<"$states"; then
+        [ -z "$missing" ] || echo "$missing" >&2
+        echo "ERROR: the caches in project.conf do not have dakota.bst:iso/tools.bst and all it needs." >&2
+        echo "A cache may be down (try again later), or the Dakota commit in" >&2
+        echo "elements/dakota.bst is not cached (see 'just update-dakota')." >&2
+        exit 1
+    fi
+
     dir="{{iso_dir}}"
     if [ -e "$dir" ] && ! rm -rf "$dir" 2>/dev/null; then sudo rm -rf "$dir"; fi
     mkdir -p "$dir/work" "$dir/out"
