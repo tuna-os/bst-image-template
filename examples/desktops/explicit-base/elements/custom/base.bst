@@ -14,6 +14,7 @@
 #   gnome-build-meta.bst:core-deps/xdg-desktop-portal-gnome.bst
 #   dakota.bst:bluefin/gnome-shell-extensions.bst, nautilus-python.bst,
 #   gnome-ponytail-daemon.bst, gnome-epub-thumbnailer.bst
+#   dakota.bst:bluefin/gnome-software-shim.bst            only serves xdg-desktop-portal-gnome
 # Everything else that GNOME pulled in comes back only if your desktop
 # depends on it (GNOME libraries such as GTK and libadwaita are in
 # sdk-platform.bst below).
@@ -180,8 +181,12 @@ depends:
   - gnome-build-meta.bst:core-deps/fwupd.bst
   - gnome-build-meta.bst:core-deps/libgtop.bst
   - dakota.bst:bluefin/virtualization.bst
+  - dakota.bst:bluefin/systemd-presets.bst
+  - dakota.bst:bluefin/p11-kit-server-units.bst
+  - dakota.bst:bluefin/evolution-ews.bst
+  - dakota.bst:bluefin/waypipe.bst
+  - gnome-build-meta.bst:freedesktop-sdk-extra.bst:components/qemu-user.bst
 
-  - freedesktop-sdk.bst:components/buildstream2.bst
   - freedesktop-sdk.bst:components/containers-common.bst
   - freedesktop-sdk.bst:components/debuginfod.bst
   - freedesktop-sdk.bst:components/dmidecode.bst
@@ -208,7 +213,6 @@ depends:
 
   - dakota.bst:bluefin/bindmounts.bst
   - dakota.bst:bluefin/migrate-var-home-passwd.bst
-  - gnome-build-meta.bst:gnomeos-deps/snapd.bst
   - dakota.bst:bluefin/incus.bst
   - dakota.bst:bluefin/qemu-guest-agent.bst
   - dakota.bst:bluefin/hyperv-daemons.bst
