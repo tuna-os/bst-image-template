@@ -218,7 +218,8 @@ layer:
     set -euo pipefail
     # Stop on a list item that the pattern cannot parse: do not leave it out.
     item='^[[:space:]]*-[[:space:]]+[^[:space:]#"'\'']+\.bst([[:space:]]+#.*)?[[:space:]]*$'
-    bad=$(grep -E '^[[:space:]]*-([[:space:]]|$)' elements/layered/layer.bst | grep -Ev "$item" || true)
+    # Each line that starts with a dash is an item, except the "---" marker.
+    bad=$(grep -E '^[[:space:]]*-' elements/layered/layer.bst | grep -Ev "$item|^---([[:space:]]|$)" || true)
     [ -z "$bad" ] || { printf 'ERROR: cannot parse in elements/layered/layer.bst:\n%s\n' "$bad" >&2; exit 1; }
     elements=$(sed -nE "/$item/s/^[[:space:]]*-[[:space:]]+([^[:space:]]+).*/\1/p" elements/layered/layer.bst)
     [ -n "$elements" ] || { echo "ERROR: elements/layered/layer.bst lists nothing" >&2; exit 1; }

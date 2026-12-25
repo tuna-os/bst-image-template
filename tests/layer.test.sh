@@ -34,8 +34,20 @@ fail() {
     exit 1
 }
 
+# A fixed layer.bst: users edit the one in the repository.
+write_layer_bst() {
+    cat > "$layer_bst" <<'BST'
+---
+kind: stack
+
+depends:
+  - custom/os-release.bst
+  - custom/files.bst
+BST
+}
+
 # Trailing comments are accepted; commented-out items are ignored.
-cp "$repo/elements/layered/layer.bst" "$layer_bst"
+write_layer_bst
 cat >> "$layer_bst" <<'BST'
   - custom/fastfetch.bst  # my tool
   # - custom/ignored.bst
@@ -51,12 +63,13 @@ done
 ! grep -q ignored "$tmp/just.log" || fail "a commented-out item was used"
 
 # An item that the recipe cannot parse stops it before it builds anything.
-for item in '"custom/quoted.bst"' 'custom/typo.bs' 'custom/no-space.bst# x' 'custom/two.bst extra'; do
-    cp "$repo/elements/layered/layer.bst" "$layer_bst"
-    echo "  - $item" >> "$layer_bst"
-    ! run_layer || fail "just layer accepted: $item"
-    grep -qF -- "- $item" "$tmp/output" || fail "the error does not name: $item"
-    [ ! -s "$tmp/just.log" ] || fail "bst ran despite: $item"
+for line in '- "custom/quoted.bst"' '- custom/typo.bs' '- custom/no-space.bst# x' '- custom/two.bst extra' \
+    '-custom/no-dash-space.bst' '--custom/two-dashes.bst'; do
+    write_layer_bst
+    echo "  $line" >> "$layer_bst"
+    ! run_layer || fail "just layer accepted: $line"
+    grep -qxF -- "  $line" "$tmp/output" || fail "the error does not name: $line"
+    [ ! -s "$tmp/just.log" ] || fail "bst ran despite: $line"
 done
 
 echo "OK: layer"
