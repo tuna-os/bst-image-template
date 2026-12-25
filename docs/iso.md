@@ -63,8 +63,11 @@ The installer opens in the live session.
 
 - **Install** wipes the disk you pick: one EFI partition and one btrfs
   root. No dual boot.
-- With a TPM 2.0 the disk is encrypted, and you get a recovery key at the
-  end. Save it.
+- With a TPM 2.0, encryption is on by default. The disk unlocks by itself
+  with the TPM, or you choose a passphrase that you type at every start.
+- Without a TPM, encryption is off by default. You can turn it on with a
+  passphrase.
+- An encrypted install gives you a recovery key at the end. Save it.
 - You create your account while it copies. Flatpaks download at the end,
   or on first boot if you're offline.
 

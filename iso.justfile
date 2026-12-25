@@ -122,7 +122,7 @@ iso-test iso=(iso_dir + "/" + image_name + "-live.iso") timeout="600": _dakota-s
 
 # Opens a QEMU window. The VM has an empty 64 GB disk, which boots first
 # once something is installed on it, a software TPM when swtpm is installed
-# (the installer encrypts only with a TPM), and a network.
+# (to try the automatic TPM unlock), and a network.
 # Boot the ISO in a QEMU window, to try the installer
 [group('iso')]
 boot-iso iso=(iso_dir + "/" + image_name + "-live.iso") disk=(iso_dir + "/disk.qcow2") ram="8G":
@@ -152,7 +152,7 @@ boot-iso iso=(iso_dir + "/" + image_name + "-live.iso") disk=(iso_dir + "/disk.q
         tpm=(-chardev socket,id=chrtpm,path="$state/tpm/sock"
              -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-tis,tpmdev=tpm0)
     else
-        echo "NOTE: swtpm is not installed, so the VM has no TPM and the installer cannot encrypt."
+        echo "NOTE: swtpm is not installed, so the VM has no TPM: no automatic unlock, but you can still encrypt with a passphrase."
     fi
     accel=(-machine q35)
     [ -w /dev/kvm ] && accel=(-machine q35,accel=kvm -cpu host)
