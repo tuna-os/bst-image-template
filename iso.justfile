@@ -53,15 +53,20 @@ iso image="" origin="":
         ghcr.io/my-org/*) echo "WARNING: ${origin} is the template's placeholder; run scripts/setup.sh" >&2 ;;
     esac
 
-    # `bst build` compiles what no cache has, which takes hours. Stop first.
-    echo "==> Checking the caches for Dakota's ISO tools (dakota.bst:iso/tools.bst)"
-    states=$(just bst artifact show --deps run dakota.bst:iso/tools.bst) || states=""
-    missing=$(awk 'NF && $1 !~ /^\[/ && $1 != "cached" && $1 != "available"' <<<"$states")
-    if [ -n "$missing" ] || ! grep -qE '^ *(cached|available) ' <<<"$states"; then
+    # `bst build` compiles what it cannot download, which takes hours, so
+    # only pull. A cache can list an artifact ("available") and have lost its
+    # files: pull skips it without an error, so check what arrived.
+    echo "==> Fetching Dakota's ISO tools (dakota.bst:iso/tools.bst)"
+    states=""
+    if just bst artifact pull --deps run dakota.bst:iso/tools.bst; then
+        states=$(just bst artifact show --deps run dakota.bst:iso/tools.bst) || states=""
+    fi
+    missing=$(awk 'NF && $1 !~ /^\[/ && $1 != "cached"' <<<"$states")
+    if [ -n "$missing" ] || ! grep -qE '^ *cached ' <<<"$states"; then
         [ -z "$missing" ] || echo "$missing" >&2
-        echo "ERROR: the caches in project.conf do not have dakota.bst:iso/tools.bst and all it needs." >&2
-        echo "A cache may be down (try again later), or the Dakota commit in" >&2
-        echo "elements/dakota.bst is not cached (see 'just update-dakota')." >&2
+        echo "ERROR: cannot download dakota.bst:iso/tools.bst and all it needs from the caches in project.conf." >&2
+        echo "A cache may be down (try again later), or it no longer has the Dakota commit" >&2
+        echo "in elements/dakota.bst (see 'just update-dakota')." >&2
         exit 1
     fi
 
@@ -80,9 +85,6 @@ iso image="" origin="":
         *)
             skopeo copy --preserve-digests "$image" "oci:${dir}/image:${origin}" ;;
     esac
-
-    echo "==> Fetching Dakota's ISO tools (dakota.bst:iso/tools.bst)"
-    just bst build dakota.bst:iso/tools.bst
 
     echo "==> Building the ISO"
     # The sandbox root is read-only: every path that the build writes is a
