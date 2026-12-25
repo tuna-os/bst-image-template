@@ -27,6 +27,8 @@ The first build in a new copy runs
 repository name into the image's name, its os-release, the address it
 updates from, and its labels. To use other names, run it yourself and
 commit: `scripts/setup.sh <owner> <image> "Pretty Name"`.
+The script rejects a title that the image files cannot hold, such as one
+with quotes, `$` or `: `.
 
 ## Files
 

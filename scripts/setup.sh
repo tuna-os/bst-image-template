@@ -26,12 +26,23 @@ if ! [[ "$owner" =~ ^[a-z0-9][a-z0-9._-]*$ && "$image" =~ ^[a-z0-9][a-z0-9._-]*$
     exit 2
 fi
 title=${3:-$(printf '%s' "$image" | sed -E 's/[-_.]+/ /g; s/\b(.)/\u\1/g')}
+# The title goes into a plain and a double-quoted YAML string, os-release,
+# and build-oci's single-quoted labels. Reject what any of them cannot hold.
+if [[ "$title" == *[\"\'\\\$\`[:cntrl:]]* || "$title" == *'%{'* || "$title" == *': '* ||
+    "$title" == *' #'* || "$title" == *: || "$title" == [-?:,{}#\&*!\|\>%@]* ||
+    "$title" == \[* || "$title" == \]* || "$title" == [[:space:]]* || "$title" == *[[:space:]] ]]; then
+    echo "error: the image title cannot contain quotes, \\, \$, \`, %{, ': ', ' #' or" >&2
+    echo "control characters, start with punctuation or a space, or end with ':' or a space" >&2
+    exit 2
+fi
+# For the replacement side of the sed commands below, which use | as delimiter.
+title_sed=$(printf '%s' "$title" | sed -e 's/[&|]/\\&/g')
 
 sed -i -E "s/^name: .*/name: ${image}/" project.conf
 sed -i -E \
     -e "s|^(  image-owner: ).*|\1${owner}|" \
     -e "s|^(  image-repo: ).*|\1${image}|" \
-    -e "s|^(  image-title: ).*|\1${title}|" \
+    -e "s|^(  image-title: ).*|\1${title_sed}|" \
     -e "s|^(  image-vendor: ).*|\1${owner}|" \
     -e "s|^(  image-url: ).*|\1https://github.com/${owner}/${image}|" \
     elements/oci/image-base.bst
@@ -40,7 +51,7 @@ sed -i -E \
     -e "s|^(  IMAGE_NAME: ).*|\1\"${image}\"|" \
     -e "s|^(  IMAGE_VENDOR: ).*|\1\"${owner}\"|" \
     -e "s|^(  IMAGE_REF: ).*|\1\"ostree-unverified-registry:docker://ghcr.io/${owner}/${image}\"|" \
-    -e "s|^(  IMAGE_PRETTY_NAME: ).*|\1\"${title}\"|" \
+    -e "s|^(  IMAGE_PRETTY_NAME: ).*|\1\"${title_sed}\"|" \
     -e "s|^(  VENDOR_NAME: ).*|\1\"${owner}\"|" \
     -e "s|^(  (VENDOR_URL\|HOME_URL\|DOCUMENTATION_URL): ).*|\1\"${url}\"|" \
     -e "s|^(  (SUPPORT_URL\|BUG_SUPPORT_URL): ).*|\1\"${url}/issues\"|" \
