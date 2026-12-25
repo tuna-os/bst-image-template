@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   e2e:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # A slow or cold ISO build can take most of an hour before the install
     # (up to 30 min) and the disk boot start.
     timeout-minutes: 150
@@ -130,7 +130,7 @@ jobs:
       !cancelled() && github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       needs.e2e.result != 'skipped'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       actions: read

@@ -30,7 +30,7 @@ jobs:
   # pushes no image, so there is nothing to put on an ISO yet.
   setup:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     outputs:
       ready: ${{ steps.check.outputs.ready }}
     steps:
@@ -45,7 +45,7 @@ jobs:
     # After build.yml: only when it pushed (it pushes from main only).
     needs: setup
     if: needs.setup.outputs.ready == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 120
     permissions:
       contents: read
