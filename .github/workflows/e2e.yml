@@ -60,6 +60,7 @@ jobs:
           tests/e2e-install.test.sh
           tests/setup.test.sh
           tests/iso-not-published.test.sh
+          tests/iso-tools-cached.test.sh
           tests/pin-junction.test.sh
           tests/check-examples.test.sh
           tests/update-dakota.test.sh
@@ -75,6 +76,8 @@ jobs:
 
       - name: Build the live ISO
         if: steps.setup.outputs.ready == 'true'
+        # Below the job's limit, so that a hung step is named and the logs upload.
+        timeout-minutes: 40
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REGISTRY_AUTH_FILE: ${{ runner.temp }}/auth.json
