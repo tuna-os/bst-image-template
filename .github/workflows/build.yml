@@ -32,7 +32,7 @@ on:
 env:
   BST_TARGET: oci/image.bst
   # Keep equal to bst2_image below and to bst2_image in the Justfile.
-  BST2_IMAGE: registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:ca6001c4fb10ddab1a6d48d50f781e09bcf9525321338ab2935962dd4f5196cc
+  BST2_IMAGE: registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:daab3c7e7e1b88283d22b41096c1d8b463eda6d5e703fde6a0ae11c093b71851
   # Keep equal to the multirunner-build.yml pin below.
   BST_CI_COMMIT: 259a0db34ce2eb83c7dc692ed27a0d0a5cdc3665
 
@@ -93,7 +93,7 @@ jobs:
       # Names the cache archives on GHCR: ghcr.io/<repo>/cache-image-*.
       image_name: image
       bst_target: oci/image.bst
-      bst2_image: registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:ca6001c4fb10ddab1a6d48d50f781e09bcf9525321338ab2935962dd4f5196cc
+      bst2_image: registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:daab3c7e7e1b88283d22b41096c1d8b463eda6d5e703fde6a0ae11c093b71851
       # Plan only what no public cache has.
       plan_from_remotes: true
       plan_strategy: single_owner
@@ -125,7 +125,7 @@ jobs:
       # writes. Dakota upgrades podman the same way. Run it before the disk
       # cleanup, which deletes the /lib32 target and breaks the apt upgrade.
       - name: Upgrade podman
-        uses: projectbluefin/actions/bootc-build/setup-runner@996f0e14d3a74b4b6bc91db7f0c285daf9903a8e # v1
+        uses: projectbluefin/actions/bootc-build/setup-runner@3987b5dd25e7e22b545cc275f3176ea74fc085ad # v1
         with:
           storage-backend: none
           update-podman: true
@@ -161,7 +161,7 @@ jobs:
         uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0 # zizmor: ignore[unpinned-tools]
 
       - name: Setup ORAS
-        uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        uses: oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965 # v2.0.5
 
       - name: Login to GHCR
         run: echo "$GITHUB_TOKEN" | oras login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
