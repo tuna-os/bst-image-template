@@ -12,7 +12,7 @@ export image_tag := env("BUILD_IMAGE_TAG", "latest")
 
 # The BuildStream container. Keep it equal to BST2_IMAGE in
 # .github/workflows/build.yml.
-export bst2_image := env("BST2_IMAGE", "registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:ca6001c4fb10ddab1a6d48d50f781e09bcf9525321338ab2935962dd4f5196cc")
+export bst2_image := env("BST2_IMAGE", "registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:daab3c7e7e1b88283d22b41096c1d8b463eda6d5e703fde6a0ae11c093b71851")
 
 # tuna-os/bst-ci, for chunkify.sh. Keep it equal to the multirunner-build.yml
 # pin in .github/workflows/build.yml.
