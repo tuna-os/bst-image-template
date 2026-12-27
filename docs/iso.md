@@ -7,7 +7,9 @@ No workflow publishes an ISO. Build it on your own computer, or take the test
 ISO from an Actions run of your own repository.
 
 It's [Dakota's live ISO](https://github.com/projectbluefin/dakota/blob/main/docs/live-iso.md),
-so nothing extra gets compiled. x86_64 with UEFI only.
+so nothing extra gets compiled. x86_64 with UEFI only. If the caches don't
+have Dakota's ISO tools, `just iso` stops with an error instead of building
+them.
 
 ## Build it on your own computer
 
@@ -61,8 +63,11 @@ The installer opens in the live session.
 
 - **Install** wipes the disk you pick: one EFI partition and one btrfs
   root. No dual boot.
-- With a TPM 2.0 the disk is encrypted, and you get a recovery key at the
-  end. Save it.
+- With a TPM 2.0, encryption is on by default. The disk unlocks by itself
+  with the TPM, or you choose a passphrase that you type at every start.
+- Without a TPM, encryption is off by default. You can turn it on with a
+  passphrase.
+- An encrypted install gives you a recovery key at the end. Save it.
 - You create your account while it copies. Flatpaks download at the end,
   or on first boot if you're offline.
 

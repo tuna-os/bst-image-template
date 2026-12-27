@@ -20,7 +20,9 @@ on:
     branches: [main]
     paths-ignore: ['**.md']
   schedule:
-    # Daily, to pick up the Dakota junction updates and security fixes.
+    # Daily rebuild of the Dakota commit pinned in elements/dakota.bst. New
+    # Dakota changes arrive only when the weekly update-dakota.yml pull request
+    # that moves the pin is merged.
     - cron: '0 10 * * *'
   workflow_dispatch:
     inputs:

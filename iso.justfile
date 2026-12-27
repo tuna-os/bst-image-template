@@ -53,6 +53,23 @@ iso image="" origin="":
         ghcr.io/my-org/*) echo "WARNING: ${origin} is the template's placeholder; run scripts/setup.sh" >&2 ;;
     esac
 
+    # `bst build` compiles what it cannot download, which takes hours, so
+    # only pull. A cache can list an artifact ("available") and have lost its
+    # files: pull skips it without an error, so check what arrived.
+    echo "==> Fetching Dakota's ISO tools (dakota.bst:iso/tools.bst)"
+    states=""
+    if just bst artifact pull --deps run dakota.bst:iso/tools.bst; then
+        states=$(just bst artifact show --deps run dakota.bst:iso/tools.bst) || states=""
+    fi
+    missing=$(awk 'NF && $1 !~ /^\[/ && $1 != "cached"' <<<"$states")
+    if [ -n "$missing" ] || ! grep -qE '^ *cached ' <<<"$states"; then
+        [ -z "$missing" ] || echo "$missing" >&2
+        echo "ERROR: cannot download dakota.bst:iso/tools.bst and all it needs from the caches in project.conf." >&2
+        echo "A cache may be down (try again later), or it no longer has the Dakota commit" >&2
+        echo "in elements/dakota.bst (see 'just update-dakota')." >&2
+        exit 1
+    fi
+
     dir="{{iso_dir}}"
     if [ -e "$dir" ] && ! rm -rf "$dir" 2>/dev/null; then sudo rm -rf "$dir"; fi
     mkdir -p "$dir/work" "$dir/out"
@@ -68,9 +85,6 @@ iso image="" origin="":
         *)
             skopeo copy --preserve-digests "$image" "oci:${dir}/image:${origin}" ;;
     esac
-
-    echo "==> Fetching Dakota's ISO tools (dakota.bst:iso/tools.bst)"
-    just bst build dakota.bst:iso/tools.bst
 
     echo "==> Building the ISO"
     # The sandbox root is read-only: every path that the build writes is a
@@ -108,7 +122,7 @@ iso-test iso=(iso_dir + "/" + image_name + "-live.iso") timeout="600": _dakota-s
 
 # Opens a QEMU window. The VM has an empty 64 GB disk, which boots first
 # once something is installed on it, a software TPM when swtpm is installed
-# (the installer encrypts only with a TPM), and a network.
+# (to try the automatic TPM unlock), and a network.
 # Boot the ISO in a QEMU window, to try the installer
 [group('iso')]
 boot-iso iso=(iso_dir + "/" + image_name + "-live.iso") disk=(iso_dir + "/disk.qcow2") ram="8G":
@@ -138,7 +152,7 @@ boot-iso iso=(iso_dir + "/" + image_name + "-live.iso") disk=(iso_dir + "/disk.q
         tpm=(-chardev socket,id=chrtpm,path="$state/tpm/sock"
              -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-tis,tpmdev=tpm0)
     else
-        echo "NOTE: swtpm is not installed, so the VM has no TPM and the installer cannot encrypt."
+        echo "NOTE: swtpm is not installed, so the VM has no TPM: no automatic unlock, but you can still encrypt with a passphrase."
     fi
     accel=(-machine q35)
     [ -w /dev/kvm ] && accel=(-machine q35,accel=kvm -cpu host)

@@ -14,7 +14,7 @@ depends:
 public:
   bst:
     integration-commands:
-      # From Dakota's oci/layers/bluefin-stack.bst (gaming == false).
+      # From Dakota's oci/layers/bluefin-stack.bst.
       - rm -fv %{bindir}/gamemoderun %{libdir}/libgamemode.so* %{libdir}/libgamemodeauto.so*
       - rm -rfv %{datadir}/licenses/freedesktop-sdk/gamemode
       - printf '# zram disabled; Dakota swaps via zswap + /var/swap/swapfile\n' > /usr/lib/systemd/zram-generator.conf
@@ -27,7 +27,7 @@ public:
       - mkdir /sysroot/ostree
 
       - rm -rfv /home /root /opt /mnt /srv /var /ostree /usr/local
-      - mkdir /home /root /snap
+      - mkdir /home /root
       - mkdir -p /var/home /var/roothome /var/opt /var/mnt /var/srv /var/tmp
       - ln -sT sysroot/ostree /ostree
       - ln -sT var/opt /opt

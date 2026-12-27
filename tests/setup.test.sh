@@ -75,4 +75,36 @@ if (cd "$tmp/r" && scripts/setup.sh >/dev/null 2>&1); then fail "no names must f
 [ "$(isset)" = false ] || fail "rejected runs must not set up"
 (cd "$tmp/r" && git diff --quiet) || fail "rejected runs changed files"
 
+# A title is written literally, also with sed's own characters, and the
+# files stay valid YAML (checked where PyYAML is there, as on CI runners).
+# shellcheck disable=SC2016
+yaml_title() {
+  python3 -c 'import yaml' 2>/dev/null || return 0
+  (cd "$tmp/r" && python3 -c '
+import sys, yaml
+base = yaml.safe_load(open("elements/oci/image-base.bst"))
+rel = yaml.safe_load(open("elements/custom/os-release.bst"))
+assert base["variables"]["image-title"] == sys.argv[1]
+assert rel["environment"]["IMAGE_PRETTY_NAME"] == sys.argv[1]
+' "$1") || fail "bad YAML for title: $1"
+}
+for title in 'R&D OS' 'A | B' 'C# & F|G (beta), 100% [new]:x'; do
+  fresh
+  (cd "$tmp/r" && scripts/setup.sh acme cool "$title" >/dev/null) || fail "must accept: $title"
+  has elements/oci/image-base.bst "  image-title: $title"
+  has elements/custom/os-release.bst "  IMAGE_PRETTY_NAME: \"$title\""
+  yaml_title "$title"
+done
+
+# Titles that the files cannot hold are rejected before any change.
+fresh
+# shellcheck disable=SC2016
+for title in 'My "Best" OS' 'Back\slash' 'Cost $HOME' 'A `id` B' $'Two\nLines' $'Tab\tOS' \
+  "Bob's OS" 'A %{b} C' 'Name: OS' 'OS:' 'My #1 OS' '[OS]' '& OS' '| OS' ' OS' 'OS '; do
+  if (cd "$tmp/r" && scripts/setup.sh acme cool "$title" >/dev/null 2>&1); then
+    fail "must reject title: $title"
+  fi
+  (cd "$tmp/r" && git diff --quiet) || fail "rejected title changed files: $title"
+done
+
 echo ok

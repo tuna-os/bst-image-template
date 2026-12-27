@@ -57,7 +57,9 @@ Every week, a workflow opens a pull request that moves your image to the
 newest Bluefin. To let it, open **Settings → Actions → General**, tick
 **Allow GitHub Actions to create and approve pull requests** and click
 **Save**. Then merge the pull requests it opens. Your image also rebuilds
-every day for security fixes.
+every day, but that rebuild uses the Bluefin commit your repository pins.
+New Bluefin changes, including security fixes, arrive only when you merge
+the weekly pull request.
 
 ## More
 
