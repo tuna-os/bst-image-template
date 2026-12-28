@@ -64,6 +64,7 @@ jobs:
           tests/iso-tools-cached.test.sh
           tests/pin-junction.test.sh
           tests/check-examples.test.sh
+          tests/kde-example.test.sh
           tests/update-dakota.test.sh
           tests/update-bst-ci.test.sh
           bash tests/check-cache.test.sh

@@ -1,0 +1,5 @@
+auth     [success=done ignore=ignore default=die] pam_pkcs11.so
+auth     required pam_deny.so
+account  include  system-auth
+password include  system-auth
+session  include  system-auth
