@@ -298,6 +298,20 @@ This section follows Tromso's
 Tromso is the reference: use its element paths (below, relative to the Tromso
 repository) instead of writing replacements.
 
+The paths are from Tromso `main`. The example's junction
+(`examples/desktops/kde/elements/kde.bst`) pins an older commit,
+`b5f00e90`, so some paths differ there. At that pin:
+
+- accountsservice is `core-deps/accountsservice.bst` in
+  `elements/tromso/deps.bst`, not the
+  `gnome-build-meta.bst:freedesktop-sdk-extra.bst:components/accountsservice.bst`
+  path used on `main`;
+- `elements/tromso/bindmounts.bst` does not exist. `elements/oci/kde-linux/stack.bst`
+  links `/home` to `/var/home` instead;
+- every other path below exists.
+
+Bump the pin before you refer to a `main` path through the junction.
+
 `examples/desktops/kde/` is a junction to Tromso plus a stack that depends on
 `kde/org.kde.plasma.desktop.bst` and `kde/plasma/sddm.bst`. It provides the
 Plasma packages and nothing else from the lists below. "Gap" means the
@@ -309,12 +323,13 @@ working login by itself. The example was only checked with `bst show`.
 | Need | Tromso element | In the example |
 | --- | --- | --- |
 | Plasma, including SDDM | `elements/kde/org.kde.plasma.desktop.bst` | yes (plus `kde/plasma/sddm.bst`) |
-| Platform: systemd, dbus, polkit, mesa, pipewire, wireplumber | `elements/kde/deps.bst` | not listed; Bluefin's base is expected to provide them. Check with `just bst show` |
+| Platform: systemd, dbus, polkit, mesa, pipewire, wireplumber | `elements/kde/deps.bst` (single packages come from `elements/kde-linux-deps/`) | not listed; Bluefin's base is expected to provide them. Check with `just bst show` |
 | NetworkManager | `elements/kde/plasma/plasma-nm.bst` and `elements/kde/frameworks/networkmanager-qt.bst`, which depend on `gnome-build-meta.bst:core-deps/NetworkManager.bst` | yes, through `plasma-nm`. The junction maps `core-deps/NetworkManager.bst` to gnome-build-meta's, so there is one copy. Do not add freedesktop-sdk's NetworkManager as well, because the files overlap |
-| accountsservice (SDDM needs it to list users) | `gnome-build-meta.bst:freedesktop-sdk-extra.bst:components/accountsservice.bst`, listed in `elements/tromso/deps.bst` | not listed; Bluefin's GNOME base is expected to provide it. Check with `just bst show` |
+| accountsservice (SDDM needs it to list users) | `gnome-build-meta.bst:freedesktop-sdk-extra.bst:components/accountsservice.bst`, listed in `elements/tromso/deps.bst` (at the example's pin: `core-deps/accountsservice.bst`) | not listed; Bluefin's GNOME base is expected to provide it. Check with `just bst show` |
 | Fonts (without them the greeter shows empty boxes) | `kde-linux-deps/noto-fonts.bst`, `kde-linux-deps/noto-cjk.bst`, DejaVu, Liberation, Noto Emoji, and `elements/tromso/kde-linux-noto-fontconfig.bst` for the fontconfig default | gap |
 | System config (more than the SDDM units, see section 2) | `elements/tromso/system-config.bst`, `elements/tromso/ldconfig-paths.bst` | gap |
 | `qt6-qtspeech` | `elements/kde/qt6/qt6-qtspeech.bst` | needed only if you copy the Plasma stack instead of junctioning Tromso |
+| Boot: initramfs, kernel modules, systemd-boot, bootc | `elements/oci/initramfs.bst`, `elements/kde-linux-system/` (`generate-initramfs.bst`, `initramfs/signed-modules.bst`, `replace-signed-systemd-boot.bst`, `reload-sysext.bst`, `systemd-pcrlock-workaround.bst`) and `elements/oci/integration/bootc-config.bst`, all pulled in by `elements/oci/kde-linux/stack.bst` | gap. Not in the example, which boots from Bluefin's own kernel and boot setup. Keep them if you compose the image from the Tromso stack: it depends on them (see section 4) |
 
 The Apps stack (`elements/kde/org.kde.apps.bst`) is optional for a minimal
 desktop.
@@ -384,8 +399,9 @@ example.
     `newgidmap` (`elements/oci/tromso.bst`).
 
 Plasma also needs `/home` to be writable although the root filesystem is
-read-only. Tromso bind-mounts `/home` from `/var/home`
-(`elements/tromso/bindmounts.bst`). Bluefin is expected to do the same; confirm it when you boot.
+read-only. Tromso `main` bind-mounts `/home` from `/var/home`
+(`elements/tromso/bindmounts.bst`). Bluefin is expected to do the same;
+confirm it when you boot.
 
 ### 3. ISO and installer
 
@@ -397,6 +413,8 @@ These apply when you build an installer ISO from a KDE image.
 | Payload embedding | `scripts/embed-oci-payload.sh` | Writes the payload as a gzip OCI layout at `/usr/lib/tunaos/payload`, plus the `media-input.json` receipt |
 | Installer recipe | `tromso/src/etc/bootc-installer/recipe.json` | Sets `composeFsBackend: true` |
 | Live ISO build | `iso.justfile` (`iso-sd-boot`) | Squashes the payload, embeds it, builds a systemd-boot UEFI ISO |
+| Live session setup | `tromso/src/configure-live.sh` | Wires the installer app and prints the ready marker that CI waits for |
+| Containerfile | `tromso/Containerfile` | The live installer image, built in stages |
 
 - Keep `composeFsBackend` set to `true`. The installer then exports the image
   to an OCI layout on the target disk and calls bootc with
@@ -414,7 +432,35 @@ These apply when you build an installer ISO from a KDE image.
 This template builds its own ISO (see [iso.md](iso.md)). Nothing in it has
 been compared with the Tromso pieces above, so treat each row as unchecked.
 
-### 4. Turning KDE on, in order
+### 4. What a minimal KDE option leaves out
+
+A minimal KDE option does not copy these Tromso extras: the Bluefin and
+Aurora layers (`bluefin-common.bst`, `common.bst`, `brew.bst`,
+`image-overlay.bst`), Tailscale, `fcitx5-cluster.bst`,
+`multimedia-overrides.bst`, developer tooling, and the sshd, dracut and
+Flatpak parts of `system-config.bst`.
+
+Keep the boot pieces from the Boot row in section 1, because the image
+stack depends on them (`elements/oci/kde-linux/stack.bst` and
+`elements/oci/initramfs/deps.bst`):
+
+- the initramfs (`elements/oci/initramfs.bst` with
+  `generate-initramfs.bst`), and bootc with
+  `elements/oci/integration/bootc-config.bst`, which the installer needs;
+- `initramfs/signed-modules.bst`, which provides the kernel modules and
+  vmlinuz;
+- `replace-signed-systemd-boot.bst`. It does no signing: it installs
+  `bootctl` and the systemd-boot files, and the live ISO build copies the
+  loader from there.
+
+`reload-sysext.bst` and `systemd-pcrlock-workaround.bst` can go if you have
+no sysexts or TPM policy. Drop `reload-sysext.bst` from both
+`elements/oci/kde-linux/stack.bst` and `elements/oci/initramfs/deps.bst`.
+The empty stubs `import-deployment-pub-key.bst`, `public-keys.bst` and
+`fwupd-efi-signed-maybe.bst` also add nothing. Test the boot after removing
+any of them.
+
+### 5. Turning KDE on, in order
 
 1. Depend on the Plasma stack (`kde/org.kde.plasma.desktop.bst`, already in
    the example) and, if you want the apps, `kde/org.kde.apps.bst`.
@@ -429,26 +475,21 @@ been compared with the Tromso pieces above, so treat each row as unchecked.
 6. Boot the result in QEMU. Check that SDDM shows a greeter and that logging
    in starts a Plasma Wayland session.
 
-### Left out on purpose
-
-A minimal KDE option does not copy these Tromso extras: the Bluefin and
-Aurora layers (`bluefin-common.bst`, `common.bst`, `brew.bst`,
-`image-overlay.bst`), Tailscale, `fcitx5-cluster.bst`,
-`multimedia-overrides.bst`, developer tooling, and the sshd, dracut and
-Flatpak parts of `system-config.bst`.
-
 ### Remaining gaps
 
 The example does not yet ship a minimal element set of its own. Still to do,
 in later changes:
 
+- the boot pieces (initramfs, kernel modules, systemd-boot, bootc);
 - fonts and the fontconfig default;
 - a system-config element for items 1 to 5 and 7 to 10 of section 2, and
   the ldconfig drop-in (item 6);
 - `ldconfig` and `setcap` steps in the image compose;
 - a check that Bluefin's base provides the platform pieces and
   accountsservice;
-- the installer pieces in section 3, if you ship a KDE ISO.
+- the installer pieces in section 3 (payload embedding, installer recipe,
+  live session setup, the live installer Containerfile and the ISO build),
+  if you ship a KDE ISO.
 
 ## Related repositories
 
