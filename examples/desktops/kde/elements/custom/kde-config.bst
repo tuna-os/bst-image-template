@@ -1,9 +1,9 @@
 # Minimal KDE Plasma greeter and session configuration on top of Bluefin's base.
 #
 # Bluefin/Dakota already ships systemd's default.target (-> graphical.target),
-# dbus.service/dbus.socket, sysusers.d entries for messagebus/polkitd,
+# dbus.service/dbus.socket, sysusers.d entries for messagebus/polkitd/rtkit,
 # /etc/ld.so.conf (include ld.so.conf.d/*.conf), /etc/pam.d/{other,system-auth,
-# login}, /etc/security/namespace.conf, setuid unix_chkpwd, and 80-network.preset.
+# login}, setuid unix_chkpwd, and 80-network.preset.
 # This element adds only the KDE-specific configuration so no files overlap.
 kind: manual
 
@@ -26,6 +26,7 @@ config:
     - install -Dm644 etc/pam.d/kde "%{install-root}%{sysconfdir}/pam.d/kde"
     - install -Dm644 etc/pam.d/kde-fingerprint "%{install-root}%{sysconfdir}/pam.d/kde-fingerprint"
     - install -Dm644 etc/pam.d/kde-smartcard "%{install-root}%{sysconfdir}/pam.d/kde-smartcard"
+    - install -Dm644 usr/share/pam/security/namespace.conf "%{install-root}%{datadir}/pam/security/namespace.conf"
     - install -Dm644 etc/xdg/plasma-workspace/env/kde-settings.sh "%{install-root}%{sysconfdir}/xdg/plasma-workspace/env/kde-settings.sh"
     - install -Dm644 usr/lib/systemd/system-preset/50-plasma.preset "%{install-root}%{indep-libdir}/systemd/system-preset/50-plasma.preset"
     - install -Dm644 usr/share/kde-settings/kde-profile/default/xdg/kdeglobals "%{install-root}%{datadir}/kde-settings/kde-profile/default/xdg/kdeglobals"

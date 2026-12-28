@@ -262,8 +262,8 @@ Desktop where GNOME Shell was.
 These follow the same pattern as XFCE: junction the project, point its
 freedesktop-sdk junction at yours, and depend on its desktop in
 `custom/desktop.bst`. They load (`bst show`), but haven't been built or
-booted yet. The Pantheon example includes its own copies of
-`custom/no-gnome-shell.bst` and `custom/nothing.bst`; Pantheon and KDE include their own copies, while COSMIC needs
+booted yet. Pantheon and KDE include their own copies of
+`custom/no-gnome-shell.bst` and `custom/nothing.bst`, while COSMIC uses
 the ones from `examples/desktops/xfce/`, and all three use the same four overrides.
 
 | Desktop | Example | Junction | Builds |
@@ -371,9 +371,10 @@ and `kde.bst:tromso/ldconfig-paths.bst`):
 7. **System accounts.** Tromso's `/usr/lib/sysusers.d/tromso-system.conf`
    creates `messagebus`, `polkitd`, `rtkit` and `sshd`. Bluefin's
    `components/dbus.bst` (`messagebus`), `components/polkit.bst` (`polkitd`),
-   and `sddm.bst` (`sddm`) already ship their `sysusers.d` files, and
-   `elements/oci/image-base.bst` runs `systemd-sysusers --root /layer` (the
-   example omits `sshd` and `rtkit`).
+   `components/rtkit.bst` (`rtkit`, pulled in by PipeWire), and `sddm.bst`
+   (`sddm`) already ship their `sysusers.d` files, and
+   `elements/oci/image-base.bst` runs `systemd-sysusers --root /layer` (only
+   `sshd` is omitted).
 8. **Networking.** Enable `NetworkManager.service` with a link in
    `multi-user.target.wants`. Mask `systemd-networkd.service`,
    `systemd-networkd.socket` and `systemd-networkd-wait-online.service` with
@@ -390,7 +391,8 @@ and `kde.bst:tromso/ldconfig-paths.bst`):
      Bluefin's `system-auth`);
    - a setuid `unix_chkpwd` (mode 4755), which `freedesktop-sdk.bst:components/linux-pam-base.bst`
      already sets via `initial-script` during `prepare-image.sh`;
-   - `/etc/security/namespace.conf`, already shipped by `linux-pam-base.bst`.
+   - an empty `/usr/share/pam/security/namespace.conf` (added by
+     `custom/kde-config.bst`).
 10. **KDE defaults and fonts.** `custom/kde-config.bst` writes
    `/etc/xdg/plasma-workspace/env/kde-settings.sh`, which adds the
    `kde-settings` profile to `XDG_CONFIG_DIRS`, and ships that profile's
@@ -469,12 +471,21 @@ any of them.
 ### 5. Turning KDE on, in order
 
 1. Copy `examples/desktops/kde/.` into your repository, add the four GNOME
-   overrides (`custom/no-gnome-shell.bst` and `custom/nothing.bst`) to
-   `elements/dakota.bst`, and add `custom/desktop.bst` to
-   `elements/custom/deps.bst` (also add `kde.bst:kde/org.kde.apps.bst` if you
-   want KDE's default applications). `custom/desktop.bst` already brings in
-   Plasma, SDDM, `accountsservice`, the fonts from section 1,
-   `kde.bst:tromso/ldconfig-paths.bst`, and `custom/kde-config.bst`.
+   overrides from [the XFCE steps](#steps-xfce-example) under `overrides:` in
+   `elements/dakota.bst`:
+
+   ```yaml
+   gnome-build-meta.bst:core/meta-gnome-core-shell.bst: custom/no-gnome-shell.bst
+   core/meta-gnome-core-apps.bst: custom/nothing.bst
+   bluefin/gnome-shell-extensions.bst: custom/nothing.bst
+   bluefin/nautilus-python.bst: custom/nothing.bst
+   ```
+
+   and add `custom/desktop.bst` to `elements/custom/deps.bst` (also add
+   `kde.bst:kde/org.kde.apps.bst` if you want KDE's default applications).
+   `custom/desktop.bst` already brings in Plasma, SDDM, `accountsservice`, the
+   fonts from section 1, `kde.bst:tromso/ldconfig-paths.bst`, and
+   `custom/kde-config.bst`.
 2. Check with `just bst show oci/image.bst` and `just check-cache`.
 3. Build and export the image (`just build`), and confirm `kwin_wayland` keeps
    its `cap_sys_nice+ep` capability after export. For an ISO with Tromso's

@@ -23,9 +23,12 @@ for f in \
     "$kde/files/kde-config/etc/pam.d/kde-smartcard" \
     "$kde/files/kde-config/etc/xdg/plasma-workspace/env/kde-settings.sh" \
     "$kde/files/kde-config/usr/lib/systemd/system-preset/50-plasma.preset" \
-    "$kde/files/kde-config/usr/share/kde-settings/kde-profile/default/xdg/kdeglobals"; do
+    "$kde/files/kde-config/usr/share/kde-settings/kde-profile/default/xdg/kdeglobals" \
+    "$kde/files/kde-config/usr/share/pam/security/namespace.conf"; do
     has_file "$f"
 done
+[ ! -s "$kde/files/kde-config/usr/share/pam/security/namespace.conf" ] ||
+    fail "namespace.conf must be empty"
 
 cmp -s "$root/examples/desktops/xfce/elements/custom/no-gnome-shell.bst" \
     "$kde/elements/custom/no-gnome-shell.bst" || fail "no-gnome-shell.bst out of sync with xfce"
@@ -85,6 +88,8 @@ has_text "$kcfg" "systemd-networkd.socket"
 has_text "$kcfg" "systemd-networkd-wait-online.service"
 has_text "$kcfg" "setcap cap_sys_nice+ep"
 has_text "$kcfg" "kwin_wayland"
+has_text "$kcfg" "pam/security/namespace.conf"
+no_text "$kcfg" "/etc/security/namespace.conf"
 
 # Must not duplicate Bluefin/Dakota-owned files or include Tromso debug/sshd/dracut/flatpak extras
 kcfg_code=$(grep -v '^[[:space:]]*#' "$kcfg")
@@ -120,6 +125,15 @@ fi
 no_text "$root/docs/desktops.md" "KDE and COSMIC need"
 no_text "$root/docs/desktops.md" "pins an older commit"
 no_text "$root/docs/desktops.md" "The example does not yet ship a minimal element set of its own"
+no_text "$root/docs/desktops.md" "The Pantheon example includes its own copies"
+no_text "$root/docs/desktops.md" "omits \`sshd\` and \`rtkit\`"
+no_text "$root/docs/desktops.md" "/etc/security/namespace.conf"
+no_text "$root/docs/desktops.md" "four GNOME overrides (\`custom/no-gnome-shell.bst\`"
+has_text "$root/docs/desktops.md" "/usr/share/pam/security/namespace.conf"
+has_text "$root/docs/desktops.md" "components/rtkit.bst"
 has_text "$root/docs/desktops.md" "custom/kde-config.bst"
+
+# 7. CI runs this test
+has_text "$root/.github/workflows/e2e.yml" "tests/kde-example.test.sh"
 
 echo ok
