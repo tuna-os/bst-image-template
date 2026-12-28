@@ -1,0 +1,2 @@
+enable graphical.target
+enable sddm.service

@@ -263,8 +263,8 @@ These follow the same pattern as XFCE: junction the project, point its
 freedesktop-sdk junction at yours, and depend on its desktop in
 `custom/desktop.bst`. They load (`bst show`), but haven't been built or
 booted yet. The Pantheon example includes its own copies of
-`custom/no-gnome-shell.bst` and `custom/nothing.bst`; KDE and COSMIC need
-the ones from `examples/desktops/xfce/` and the same four overrides.
+`custom/no-gnome-shell.bst` and `custom/nothing.bst`; Pantheon and KDE include their own copies, while COSMIC needs
+the ones from `examples/desktops/xfce/`, and all three use the same four overrides.
 
 | Desktop | Example | Junction | Builds |
 | --- | --- | --- | --- |
@@ -272,10 +272,12 @@ the ones from `examples/desktops/xfce/` and the same four overrides.
 | COSMIC | `examples/desktops/cosmic/` | [cosmic-build-meta](https://github.com/RazorfinOS-org/cosmic-build-meta) | ~63 elements (mostly Rust) |
 | Pantheon | `examples/desktops/pantheon/` | [tuna-os's Pantheon image](https://github.com/tuna-os/athens) | Mutter and most of Pantheon |
 
-Before KDE boots, you still need the greeter and session setup described in
+`examples/desktops/kde/` includes the minimal packages, fonts, and
+non-clashing system configuration described in
 [KDE Plasma: what a working image needs](#kde-plasma-what-a-working-image-needs),
-and you need to check for files that both the KDE elements and Bluefin
-install.
+but it has only been checked with `bst show` and has not yet been built or
+booted in QEMU. Check the remaining compose/ISO differences in that section
+before shipping a KDE image or installer ISO.
 
 Before COSMIC boots, you still need to:
 
@@ -298,38 +300,29 @@ This section follows Tromso's
 Tromso is the reference: use its element paths (below, relative to the Tromso
 repository) instead of writing replacements.
 
-The paths are from Tromso `main`. The example's junction
-(`examples/desktops/kde/elements/kde.bst`) pins an older commit,
-`b5f00e90`, so some paths differ there. At that pin:
+The paths are from Tromso `main`, which `examples/desktops/kde/elements/kde.bst`
+pins (`b0496043`) with its `freedesktop-sdk.bst`, `gnome-build-meta.bst`, and
+plugin junctions overridden to Dakota's.
 
-- accountsservice is `core-deps/accountsservice.bst` in
-  `elements/tromso/deps.bst`, not the
-  `gnome-build-meta.bst:freedesktop-sdk-extra.bst:components/accountsservice.bst`
-  path used on `main`;
-- `elements/tromso/bindmounts.bst` does not exist. `elements/oci/kde-linux/stack.bst`
-  links `/home` to `/var/home` instead;
-- every other path below exists.
-
-Bump the pin before you refer to a `main` path through the junction.
-
-`examples/desktops/kde/` is a junction to Tromso plus a stack that depends on
-`kde/org.kde.plasma.desktop.bst` and `kde/plasma/sddm.bst`. It provides the
-Plasma packages and nothing else from the lists below. "Gap" means the
-example does not do it yet, so a KDE image built from it will not reach a
-working login by itself. The example was only checked with `bst show`.
+`examples/desktops/kde/` ships `custom/desktop.bst` (Plasma, SDDM,
+`accountsservice`, Noto/DejaVu/Liberation fonts, fontconfig defaults, and
+`ldconfig-paths.bst`), `custom/kde-config.bst` (minimal non-clashing greeter,
+session, PAM, and capability configuration), `custom/no-gnome-shell.bst`, and
+`custom/nothing.bst`. It has only been checked with `bst show`, not built or
+booted yet.
 
 ### 1. Packages
 
 | Need | Tromso element | In the example |
 | --- | --- | --- |
-| Plasma, including SDDM | `elements/kde/org.kde.plasma.desktop.bst` | yes (plus `kde/plasma/sddm.bst`) |
-| Platform: systemd, dbus, polkit, mesa, pipewire, wireplumber | `elements/kde/deps.bst` (single packages come from `elements/kde-linux-deps/`) | not listed; Bluefin's base is expected to provide them. Check with `just bst show` |
-| NetworkManager | `elements/kde/plasma/plasma-nm.bst` and `elements/kde/frameworks/networkmanager-qt.bst`, which depend on `gnome-build-meta.bst:core-deps/NetworkManager.bst` | yes, through `plasma-nm`. The junction maps `core-deps/NetworkManager.bst` to gnome-build-meta's, so there is one copy. Do not add freedesktop-sdk's NetworkManager as well, because the files overlap |
-| accountsservice (SDDM needs it to list users) | `gnome-build-meta.bst:freedesktop-sdk-extra.bst:components/accountsservice.bst`, listed in `elements/tromso/deps.bst` (at the example's pin: `core-deps/accountsservice.bst`) | not listed; Bluefin's GNOME base is expected to provide it. Check with `just bst show` |
-| Fonts (without them the greeter shows empty boxes) | `kde-linux-deps/noto-fonts.bst`, `kde-linux-deps/noto-cjk.bst`, DejaVu, Liberation, Noto Emoji, and `elements/tromso/kde-linux-noto-fontconfig.bst` for the fontconfig default | gap |
-| System config (more than the SDDM units, see section 2) | `elements/tromso/system-config.bst`, `elements/tromso/ldconfig-paths.bst` | gap |
+| Plasma, including SDDM | `elements/kde/org.kde.plasma.desktop.bst` | yes (`kde.bst:kde/org.kde.plasma.desktop.bst` and `kde.bst:kde/plasma/sddm.bst`) |
+| Platform: systemd, dbus, polkit, mesa, pipewire, wireplumber | `elements/kde/deps.bst` (single packages come from `elements/kde-linux-deps/`) | provided by Bluefin's base (`dakota.bst:oci/layers/bluefin-stack.bst` via `gnomeos-deps/deps.bst` and `dakota.bst:core/mesa-default.bst`) |
+| NetworkManager | `elements/kde/plasma/plasma-nm.bst` and `elements/kde/frameworks/networkmanager-qt.bst`, which depend on `gnome-build-meta.bst:core-deps/NetworkManager.bst` | yes, through `plasma-nm`. `kde.bst` overrides `gnome-build-meta.bst` to Dakota's, so there is one copy. Do not add freedesktop-sdk's NetworkManager as well, because the files overlap |
+| accountsservice (SDDM needs it to list users) | `gnome-build-meta.bst:freedesktop-sdk-extra.bst:components/accountsservice.bst`, listed in `elements/tromso/deps.bst` | yes (`gnome-build-meta.bst:freedesktop-sdk-extra.bst:components/accountsservice.bst`, shared with Bluefin's base) |
+| Fonts (without them the greeter shows empty boxes) | `kde-linux-deps/noto-fonts.bst`, `kde-linux-deps/noto-cjk.bst`, DejaVu, Liberation, Noto Emoji, and `elements/tromso/kde-linux-noto-fontconfig.bst` for the fontconfig default | yes (`kde.bst:kde-linux-deps/noto-fonts.bst`, `kde.bst:tromso/kde-linux-noto-fontconfig.bst`, plus `gnome-build-meta.bst:gnomeos-deps/noto-cjk.bst` and `freedesktop-sdk.bst:components/{dejavu-fonts,liberation-fonts,noto-emoji}.bst` from Bluefin's base to avoid overlapping files) |
+| System config (more than the SDDM units, see section 2) | `elements/tromso/system-config.bst`, `elements/tromso/ldconfig-paths.bst` | yes (`custom/kde-config.bst` for the minimal non-clashing pieces of section 2, plus `kde.bst:tromso/ldconfig-paths.bst`) |
 | `qt6-qtspeech` | `elements/kde/qt6/qt6-qtspeech.bst` | needed only if you copy the Plasma stack instead of junctioning Tromso |
-| Boot: initramfs, kernel modules, systemd-boot, bootc | `elements/oci/initramfs.bst`, `elements/kde-linux-system/` (`generate-initramfs.bst`, `initramfs/signed-modules.bst`, `replace-signed-systemd-boot.bst`, `reload-sysext.bst`, `systemd-pcrlock-workaround.bst`) and `elements/oci/integration/bootc-config.bst`, all pulled in by `elements/oci/kde-linux/stack.bst` | gap. Not in the example, which boots from Bluefin's own kernel and boot setup. Keep them if you compose the image from the Tromso stack: it depends on them (see section 4) |
+| Boot: initramfs, kernel modules, systemd-boot, bootc | `elements/oci/initramfs.bst`, `elements/kde-linux-system/` (`generate-initramfs.bst`, `initramfs/signed-modules.bst`, `replace-signed-systemd-boot.bst`, `reload-sysext.bst`, `systemd-pcrlock-workaround.bst`) and `elements/oci/integration/bootc-config.bst`, all pulled in by `elements/oci/kde-linux/stack.bst` | not in the example, which boots from Bluefin's own kernel and boot layer (`elements/oci/image.bst`). Keep them only if you compose the image from the Tromso stack (see section 4) |
 
 The Apps stack (`elements/kde/org.kde.apps.bst`) is optional for a minimal
 desktop.
@@ -338,70 +331,83 @@ desktop.
 
 Installing the packages is not enough. SDDM only starts when this
 configuration exists. In Tromso, `elements/tromso/system-config.bst` writes
-items 1 to 5 and 7 to 10 and part of item 6. `elements/tromso/ldconfig-paths.bst`
-and `elements/oci/tromso.bst` do the rest of item 6, and
-`elements/oci/tromso.bst` alone does item 11. Every item is a gap in the
-example.
+items 1 to 5 and 7 to 10 and part of item 6, `elements/tromso/ldconfig-paths.bst`
+and `elements/oci/tromso.bst` do the rest of item 6, and `elements/oci/tromso.bst`
+alone does item 11. In this template, Bluefin's base and
+`elements/oci/image-base.bst` already supply several of those pieces, so
+`examples/desktops/kde/` adds only the non-clashing KDE pieces (`custom/kde-config.bst`
+and `kde.bst:tromso/ldconfig-paths.bst`):
 
 1. **Enable SDDM.** Link `display-manager.service` to `sddm.service` and add
    `sddm.service` to `graphical.target.wants`. Tromso's
    `elements/kde/config/50-plasma.preset` also has `enable sddm.service`.
+   `custom/kde-config.bst` ships these links and `50-plasma.preset`.
 2. **Boot to the graphical target.** Link `default.target` to
-   `graphical.target`.
+   `graphical.target`. Bluefin's `gnome-build-meta.bst:core-deps/systemd.bst`
+   already ships `default.target -> graphical.target`, and `50-plasma.preset`
+   enables `graphical.target`.
 3. **Run the greeter on Wayland.** Write `/etc/sddm.conf.d/wayland.conf` with
    `DisplayServer=wayland` and a `CompositorCommand` that starts
-   `kwin_wayland`. No Xorg is needed.
+   `kwin_wayland`. No Xorg is needed. `custom/kde-config.bst` ships this file.
 4. **Software rendering for the greeter.** Tromso forces it on every machine:
    `GreeterEnvironment` in `wayland.conf` and an `sddm.service.d/debug.conf`
    drop-in set `QT_QUICK_BACKEND=software`. That drop-in also turns on debug
    logging (`QT_LOGGING_RULES=*.debug=true`, output to journal and console).
-   Do not copy the debug settings. If you need software rendering, set it
-   only where there is no usable GPU, such as libvirt or QEMU guests, where
-   SDDM can fail on virtual GPUs.
+   Do not copy the debug settings (`custom/kde-config.bst` omits both
+   `debug.conf` and forced software rendering). If you need software
+   rendering, set it only where there is no usable GPU, such as libvirt or
+   QEMU guests, where SDDM can fail on virtual GPUs.
 5. **Give dbus real units.** Write `dbus.service` and `dbus.socket`. Do not
    add `Before=basic.target`: it causes an ordering cycle, systemd skips dbus,
-   and SDDM breaks.
+   and SDDM breaks. Bluefin's `freedesktop-sdk.bst:components/dbus.bst` already
+   provides `dbus.service`, `dbus.socket`, and `sockets.target.wants/dbus.socket`
+   without `Before=basic.target`.
 6. **Refresh the linker cache.** Qt 6 libraries live in `/usr/lib`. ldconfig
-   needs an `ld.so.conf.d` drop-in (`elements/tromso/ldconfig-paths.bst`) and
-   `/etc/ld.so.conf` containing `include /etc/ld.so.conf.d/*.conf`
-   (written by `system-config.bst`; ldconfig ignores the drop-ins without
-   it). Then run `ldconfig` on the composed root (`elements/oci/tromso.bst`),
-   against the merged parent and layer, because a chroot into only the top
-   layer misses the base Qt libraries.
-7. **System accounts.** `/usr/lib/sysusers.d/tromso-system.conf` creates
-   `messagebus` (dbus-daemon fails without it), `polkitd` and `rtkit`.
-   Tromso also creates `sshd`, which a desktop does not need.
+   needs an `ld.so.conf.d` drop-in (`kde.bst:tromso/ldconfig-paths.bst`) and
+   `/etc/ld.so.conf` containing `include /etc/ld.so.conf.d/*.conf` (already
+   shipped by Bluefin's `freedesktop-sdk.bst:integration/ldconfig.bst`). Then
+   `elements/oci/image-base.bst` already runs `ldconfig -r /layer -f /layer/etc/ld.so.conf`
+   on the composed root.
+7. **System accounts.** Tromso's `/usr/lib/sysusers.d/tromso-system.conf`
+   creates `messagebus`, `polkitd`, `rtkit` and `sshd`. Bluefin's
+   `components/dbus.bst` (`messagebus`), `components/polkit.bst` (`polkitd`),
+   and `sddm.bst` (`sddm`) already ship their `sysusers.d` files, and
+   `elements/oci/image-base.bst` runs `systemd-sysusers --root /layer` (the
+   example omits `sshd` and `rtkit`).
 8. **Networking.** Enable `NetworkManager.service` with a link in
    `multi-user.target.wants`. Mask `systemd-networkd.service`,
    `systemd-networkd.socket` and `systemd-networkd-wait-online.service` with
-   links to `/dev/null` in `/etc/systemd/system`.
+   links to `/dev/null` in `/etc/systemd/system`. Bluefin's `80-network.preset`
+   already enables `NetworkManager.service` and disables `systemd-networkd*`,
+   and `custom/kde-config.bst` adds the explicit unit link and `/dev/null` masks.
 9. **PAM.** Without it, login and the screen locker fail:
-   - fallbacks `/usr/lib/pam.d/other`, `system-auth` and `login`.
-     freedesktop-sdk's linux-pam ships factory defaults but never copies
-     them, so services without their own config fail with "Critical error -
-     abort";
+   - fallbacks `/etc/pam.d/other`, `system-auth` and `login` (already shipped
+     by Bluefin's `components/linux-pam.bst`, `components/shadow.bst`, and
+     Dakota's `bluefin/fprintd-system-auth.bst` / `password-auth.bst` /
+     `fprintd-fingerprint-auth.bst` / `oo7-passwd-pam.bst`);
    - `/etc/pam.d/kde`, `kde-fingerprint` and `kde-smartcard`, used by
-     `kscreenlocker_greet`; without `kde` it falls back to `other`;
-   - a setuid `unix_chkpwd` (mode 4755), which the screen locker needs to
-     check the password as the user;
-   - an empty `/usr/share/pam/security/namespace.conf`, which the user
-     session PAM stack needs.
-
-   Bluefin has its own PAM setup, so compare these files with it before
-   adding them (the file-clash check above).
-10. **KDE defaults and fonts.** `system-config.bst` writes
+     `kscreenlocker_greet` (added by `custom/kde-config.bst`, including
+     Bluefin's `system-auth`);
+   - a setuid `unix_chkpwd` (mode 4755), which `freedesktop-sdk.bst:components/linux-pam-base.bst`
+     already sets via `initial-script` during `prepare-image.sh`;
+   - `/etc/security/namespace.conf`, already shipped by `linux-pam-base.bst`.
+10. **KDE defaults and fonts.** `custom/kde-config.bst` writes
    `/etc/xdg/plasma-workspace/env/kde-settings.sh`, which adds the
    `kde-settings` profile to `XDG_CONFIG_DIRS`, and ships that profile's
    `kdeglobals`, which sets Noto Sans for every font role. Without it Plasma
    can pick a font that lacks the panel's symbols and draw empty boxes.
 11. **File capabilities.** Compose and export drop them, so after composing
-    the final tree, run `setcap` on `kwin_wayland`, `newuidmap` and
-    `newgidmap` (`elements/oci/tromso.bst`).
+    the final tree, `setcap` is needed on `kwin_wayland`, `newuidmap` and
+    `newgidmap`. Bluefin's `components/shadow.bst` sets `newuidmap` and
+    `newgidmap` via `initial-script`, and `custom/kde-config.bst` sets
+    `cap_sys_nice+ep` on `kwin_wayland` via `initial-script` (run under
+    `fakecap` in `elements/oci/image-base.bst`). Confirm during build/export
+    that `just export` preserves or restores `security.capability` on
+    `kwin_wayland`.
 
 Plasma also needs `/home` to be writable although the root filesystem is
-read-only. Tromso `main` bind-mounts `/home` from `/var/home`
-(`elements/tromso/bindmounts.bst`). Bluefin is expected to do the same;
-confirm it when you boot.
+read-only. Bluefin (`dakota.bst:bluefin/bindmounts.bst`) already bind-mounts
+`/home` from `/var/home`.
 
 ### 3. ISO and installer
 
@@ -462,34 +468,35 @@ any of them.
 
 ### 5. Turning KDE on, in order
 
-1. Depend on the Plasma stack (`kde/org.kde.plasma.desktop.bst`, already in
-   the example) and, if you want the apps, `kde/org.kde.apps.bst`.
-2. Add accountsservice and the fonts from section 1.
-3. Add a system-config element that does items 1 to 5 and 7 to 10 of
-   section 2 (including `/etc/ld.so.conf` from item 6), and add the
-   `ld.so.conf.d` drop-in from item 6.
-4. In the element that composes the image, set `gzip: gzip` and add the
-   `ldconfig` and `setcap` steps.
-5. For an ISO, reuse the payload embedding and installer recipe with
-   `composeFsBackend: true`.
-6. Boot the result in QEMU. Check that SDDM shows a greeter and that logging
+1. Copy `examples/desktops/kde/.` into your repository, add the four GNOME
+   overrides (`custom/no-gnome-shell.bst` and `custom/nothing.bst`) to
+   `elements/dakota.bst`, and add `custom/desktop.bst` to
+   `elements/custom/deps.bst` (also add `kde.bst:kde/org.kde.apps.bst` if you
+   want KDE's default applications). `custom/desktop.bst` already brings in
+   Plasma, SDDM, `accountsservice`, the fonts from section 1,
+   `kde.bst:tromso/ldconfig-paths.bst`, and `custom/kde-config.bst`.
+2. Check with `just bst show oci/image.bst` and `just check-cache`.
+3. Build and export the image (`just build`), and confirm `kwin_wayland` keeps
+   its `cap_sys_nice+ep` capability after export. For an ISO with Tromso's
+   installer flow, check `gzip: gzip`, payload embedding, and the installer
+   recipe with `composeFsBackend: true`.
+4. Boot the result in QEMU. Check that SDDM shows a greeter and that logging
    in starts a Plasma Wayland session.
 
 ### Remaining gaps
 
-The example does not yet ship a minimal element set of its own. Still to do,
-in later changes:
+`examples/desktops/kde/` now ships the minimal KDE element set, but still to
+verify or adapt outside the example:
 
-- the boot pieces (initramfs, kernel modules, systemd-boot, bootc);
-- fonts and the fontconfig default;
-- a system-config element for items 1 to 5 and 7 to 10 of section 2, and
-  the ldconfig drop-in (item 6);
-- `ldconfig` and `setcap` steps in the image compose;
-- a check that Bluefin's base provides the platform pieces and
-  accountsservice;
-- the installer pieces in section 3 (payload embedding, installer recipe,
-  live session setup, the live installer Containerfile and the ISO build),
-  if you ship a KDE ISO.
+- building `examples/desktops/kde/` end-to-end and booting it in QEMU (only
+  `bst show` has been run so far);
+- compose/export differences: `elements/oci/image-base.bst` sets `gzip: disabled`
+  rather than `gzip: gzip`, and `just export` (`podman build --squash-all`)
+  should be verified to keep `cap_sys_nice+ep` on `kwin_wayland` (otherwise
+  apply `setcap` during compose/export);
+- the installer pieces in section 3 (payload embedding, installer recipe with
+  `composeFsBackend: true`, live session setup, the live installer
+  Containerfile and the ISO build), if you ship a KDE ISO.
 
 ## Related repositories
 
