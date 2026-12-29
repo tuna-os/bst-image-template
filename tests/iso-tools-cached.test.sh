@@ -32,7 +32,7 @@ chmod +x "$tmp/bin/just" "$tmp/bin/skopeo"
 
 run_iso() {
     : > "$tmp/calls"
-    CALLS="$tmp/calls" PULL_STATUS="${PULL_STATUS:-0}" SHOW_FIXTURE="$1" SHOW_STATUS="${2:-0}" PATH="$tmp/bin:$PATH" \
+    BUILD_IMAGE_NAME=my-image CALLS="$tmp/calls" PULL_STATUS="${PULL_STATUS:-0}" SHOW_FIXTURE="$1" SHOW_STATUS="${2:-0}" PATH="$tmp/bin:$PATH" \
         "$real_just" --justfile "$tmp/project/Justfile" iso > "$tmp/output" 2>&1
 }
 

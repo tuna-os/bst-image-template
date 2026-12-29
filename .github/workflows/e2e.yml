@@ -60,6 +60,7 @@ jobs:
           tests/e2e-comment.test.sh
           tests/e2e-install.test.sh
           tests/setup.test.sh
+          tests/after-setup.test.sh
           tests/iso-not-published.test.sh
           tests/iso-tools-cached.test.sh
           tests/pin-junction.test.sh
