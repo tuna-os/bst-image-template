@@ -2,6 +2,12 @@
 # Tests scripts/setup.sh and scripts/is-set-up.sh in a temporary copy.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
+# These tests start from the template's names, which a set-up copy has not.
+# Do not ask is-set-up.sh here: it is one of the scripts under test.
+if ! grep -q 'ghcr.io/my-org/my-image' "$root/elements/custom/os-release.bst"; then
+  echo "SKIP: setup.test.sh: this repository is already set up"
+  exit 0
+fi
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
