@@ -38,7 +38,11 @@ fi
 # For the replacement side of the sed commands below, which use | as delimiter.
 title_sed=$(printf '%s' "$title" | sed -e 's/[&|]/\\&/g')
 
-sed -i -E "s/^name: .*/name: ${image}/" project.conf
+# BuildStream project names allow no dot and no leading digit; repository
+# names allow both. Only project.conf gets the derived name.
+project=${image//./-}
+[[ "$project" != [0-9]* ]] || project="image-${project}"
+sed -i -E "s/^name: .*/name: ${project}/" project.conf
 sed -i -E \
     -e "s|^(  image-owner: ).*|\1${owner}|" \
     -e "s|^(  image-repo: ).*|\1${image}|" \
