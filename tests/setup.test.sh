@@ -62,6 +62,19 @@ has project.conf "name: spin-os"
 has elements/oci/image-base.bst "  image-owner: bar"
 has elements/oci/image-base.bst "  image-title: Spin Os"
 
+# BuildStream refuses a dot or a leading digit in the project name, so
+# project.conf gets a derived one. Everything else keeps the real name.
+for case in "my.os my-os" "2os image-2os"; do
+  read -r image project <<<"$case"
+  fresh
+  (cd "$tmp/r" && scripts/setup.sh acme "$image" >/dev/null)
+  name=$(sed -n 's/^name: //p' "$tmp/r/project.conf")
+  [[ "$name" =~ ^[A-Za-z_][A-Za-z0-9_-]*$ ]] || fail "invalid project name: $name"
+  [ "$name" = "$project" ] || fail "project name for $image: $name"
+  has elements/oci/image-base.bst "  image-repo: $image"
+  has elements/custom/os-release.bst "ghcr.io/acme/$image\""
+done
+
 # Rejections leave the files untouched.
 fresh
 for args in "acme bst-image-template" "acme Bad/Name" "-x img" "acme _img"; do
