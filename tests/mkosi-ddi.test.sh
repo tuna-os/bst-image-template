@@ -38,7 +38,13 @@ if [[ "$*" == *"artifact checkout"* ]]; then
         echo "checkout path is not inside the /src mount: $directory" >&2
         exit 1
     }
+    # Like BuildStream, refuse to check out into a non-empty directory.
+    if [ -n "$(ls -A "$MOCK_BUILD_DIR/oci" 2>/dev/null)" ]; then
+        echo "Destination directory '$directory' not empty" >&2
+        exit 255
+    fi
     mkdir -p "$MOCK_BUILD_DIR/oci"
+    touch "$MOCK_BUILD_DIR/oci/index.json"
 fi
 EOF
 
@@ -59,6 +65,10 @@ EOF
 cat > "$tmp/bin/uvx" <<'EOF'
 #!/usr/bin/env bash
 printf 'uvx %s\n' "$*" >> "$MOCK_LOG"
+if [ -e "$MOCK_BUILD_DIR/output/stale" ]; then
+    echo "output of an earlier run is still there" >&2
+    exit 1
+fi
 EOF
 chmod +x "$tmp/bin/"*
 
@@ -77,6 +87,12 @@ grep -qF -- "--output-directory $MOCK_BUILD_DIR/output" "$MOCK_LOG" \
     || fail "did not set the DDI output directory"
 test -f "$MOCK_BUILD_DIR/output/sysupdate.d/10-root.transfer" \
     || fail "did not publish the sysupdate transfer templates"
+
+touch "$MOCK_BUILD_DIR/output/stale" "$MOCK_BUILD_DIR/unrelated"
+PATH="$tmp/bin:$PATH" DDI_BUILD_DIR="$MOCK_BUILD_DIR" \
+    "$root/examples/mkosi-ddi/build.sh" || fail "second build into the same DDI_BUILD_DIR failed"
+test ! -e "$MOCK_BUILD_DIR/output/stale" || fail "kept the output of an earlier run"
+test -f "$MOCK_BUILD_DIR/unrelated" || fail "removed an unrelated file from DDI_BUILD_DIR"
 : > "$MOCK_LOG"
 if PATH="$tmp/bin:$PATH" DDI_BUILD_DIR="$tmp/outside-build" \
     "$root/examples/mkosi-ddi/build.sh" >/dev/null 2>&1; then

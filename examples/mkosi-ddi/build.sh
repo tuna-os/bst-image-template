@@ -24,6 +24,9 @@ container_build_dir="/src/${build_dir#"$repo_root"/}"
 
 mkdir -p "$build_dir"
 just bst build oci/image.bst
+# Remove an earlier run's output: bst refuses a non-empty checkout directory,
+# and mkosi without --force keeps an existing image.
+rm -rf "$build_dir/oci" "$build_dir/rootfs.tar" "$build_dir/output"
 just bst artifact checkout oci/image.bst --directory "$container_build_dir/oci"
 
 image_id="$(podman pull -q "oci:$build_dir/oci")"
