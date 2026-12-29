@@ -9,8 +9,8 @@
 # keys: you build XFCE (about 40 elements) yourself, but every
 # freedesktop-sdk and gnome-build-meta element still comes from the cache.
 #
-# To move it: change the commit in url, and put the new tarball's sha256 in
-# ref (`just bst source track xfce.bst` does both from track).
+# To move it to a newer commit: scripts/pin-junction.sh elements/xfce.bst
+# (it rewrites the commit in url and the tarball's sha256 in ref).
 kind: junction
 
 sources:
