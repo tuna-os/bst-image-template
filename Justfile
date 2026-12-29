@@ -29,7 +29,7 @@ export OCI_IMAGE_VERSION := env("OCI_IMAGE_VERSION", "")
 #   just bst build custom/fastfetch.bst
 #   BST_FLAGS="--config /src/buildstream-ci.conf" just bst build oci/image.bst
 # Run any bst command in the bst2 container
-[group('dev')]
+[group('dev'), positional-arguments]
 bst *ARGS:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -40,7 +40,7 @@ bst *ARGS:
         -v "{{justfile_directory()}}:/src:rw" \
         -v "${HOME}/.cache/buildstream:/root/.cache/buildstream:rw" \
         -w /src "${bst2_image}" \
-        bash -c 'ulimit -n 1048576 || true; exec bst "$@"' bst $FLAGS {{ARGS}}
+        bash -c 'ulimit -n 1048576 || true; exec bst "$@"' bst $FLAGS "$@"
 
 # The elements that no public cache has are the ones that you build;
 # everything else is a download.

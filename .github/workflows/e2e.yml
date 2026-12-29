@@ -69,6 +69,7 @@ jobs:
           tests/update-bst-ci.test.sh
           bash tests/check-cache.test.sh
           tests/layer.test.sh
+          tests/just-bst-args.test.sh
 
       - name: Check that this repository is set up
         id: setup
