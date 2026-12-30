@@ -14,12 +14,12 @@ permissions:
 
 jobs:
   lint:
-    uses: tuna-os/bst-ci/.github/workflows/lint-bst.yml@259a0db34ce2eb83c7dc692ed27a0d0a5cdc3665  # main
+    uses: tuna-os/bst-ci/.github/workflows/lint-bst.yml@259a0db34ce2eb83c7dc692ed27a0d0a5cdc3665  # main  # zizmor: ignore[ref-version-mismatch] pinned to a main commit; update-bst-ci.yml moves it
     with:
       elements_roots: elements/custom elements/oci
 
   estimate:
-    uses: tuna-os/bst-ci/.github/workflows/estimate-build.yml@259a0db34ce2eb83c7dc692ed27a0d0a5cdc3665  # main
+    uses: tuna-os/bst-ci/.github/workflows/estimate-build.yml@259a0db34ce2eb83c7dc692ed27a0d0a5cdc3665  # main  # zizmor: ignore[ref-version-mismatch] pinned to a main commit; update-bst-ci.yml moves it
     permissions:
       contents: read
       actions: read
