@@ -17,7 +17,7 @@ command -v timeout >/dev/null || {
 
 mapfile -t images < <(
     find "$output_dir" -maxdepth 1 -type f -name 'my-image*.raw' \
-        ! -name '*.root.raw' ! -name '*.verity.raw' -print | sort
+        ! -name '*.esp.raw' ! -name '*.root-*.raw' -print | sort
 )
 if [ "${#images[@]}" -ne 1 ]; then
     echo "mkosi-ddi-boot-test: expected one full my-image*.raw disk image in $output_dir; found ${#images[@]}" >&2

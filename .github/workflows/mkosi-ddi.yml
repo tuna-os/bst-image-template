@@ -65,7 +65,7 @@ jobs:
           output_dir="$DDI_BUILD_DIR/output"
           test -s "$output_dir/SHA256SUMS"
           find "$output_dir" -maxdepth 1 -type f -name 'my-image*.efi' -print -quit | grep -q .
-          find "$output_dir" -maxdepth 1 -type f -name 'my-image*.root.raw' -print -quit | grep -q .
+          find "$output_dir" -maxdepth 1 -type f -name 'my-image*.root-x86-64.raw' -print -quit | grep -q .
           bash scripts/mkosi-ddi-boot-test.sh "$output_dir" "$DDI_BUILD_DIR/boot-test"
 
       - name: Upload DDI artifacts and boot logs

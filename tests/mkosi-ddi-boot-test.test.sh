@@ -6,7 +6,9 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 mkdir -p "$tmp/output" "$tmp/bin"
-touch "$tmp/output/my-image_1.raw" "$tmp/output/my-image_1.root.raw"
+for suffix in raw esp.raw root-x86-64.raw root-x86-64-verity.raw; do
+    touch "$tmp/output/my-image_1.$suffix"
+done
 touch "$tmp/OVMF_CODE.fd" "$tmp/OVMF_VARS.fd"
 cat > "$tmp/bin/qemu-system-x86_64" <<'EOF'
 #!/usr/bin/env bash
