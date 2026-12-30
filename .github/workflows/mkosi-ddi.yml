@@ -51,6 +51,7 @@ jobs:
       - name: Test DDI scripts
         run: |
           bash tests/mkosi-ddi.test.sh
+          bash tests/mkosi-ddi-repart.test.sh
           bash tests/mkosi-ddi-boot-test.test.sh
           bash tests/mkosi-ddi-update-dry-run.test.sh
 
