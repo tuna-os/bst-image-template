@@ -87,7 +87,7 @@ jobs:
   multirunner:
     needs: setup
     if: needs.setup.outputs.ready == 'true'
-    uses: tuna-os/bst-ci/.github/workflows/multirunner-build.yml@259a0db34ce2eb83c7dc692ed27a0d0a5cdc3665  # main
+    uses: tuna-os/bst-ci/.github/workflows/multirunner-build.yml@259a0db34ce2eb83c7dc692ed27a0d0a5cdc3665  # main  # zizmor: ignore[ref-version-mismatch] pinned to a main commit; update-bst-ci.yml moves it
     permissions:
       contents: read
       packages: write
@@ -127,7 +127,7 @@ jobs:
       # writes. Dakota upgrades podman the same way. Run it before the disk
       # cleanup, which deletes the /lib32 target and breaks the apt upgrade.
       - name: Upgrade podman
-        uses: projectbluefin/actions/bootc-build/setup-runner@996f0e14d3a74b4b6bc91db7f0c285daf9903a8e # v1
+        uses: projectbluefin/actions/bootc-build/setup-runner@996f0e14d3a74b4b6bc91db7f0c285daf9903a8e # v1  # zizmor: ignore[ref-version-mismatch] v1 is a moving tag; Dependabot bumps it
         with:
           storage-backend: none
           update-podman: true
@@ -384,7 +384,7 @@ jobs:
   # setup starts, doesn't trigger build-iso.yml, so start the ISO here.
   start_iso:
     needs: sign
-    if: ${{ !cancelled() && needs.sign.result == 'success' && github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && needs.sign.result == 'success' && github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && github.ref == 'refs/heads/main' }} # zizmor: ignore[bot-conditions] only write access can dispatch, and the job only starts the ISO build
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
