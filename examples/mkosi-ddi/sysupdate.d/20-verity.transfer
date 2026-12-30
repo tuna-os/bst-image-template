@@ -5,7 +5,7 @@ Verify=no
 [Source]
 Type=url-file
 Path=https://updates.example.invalid/my-image/
-MatchPattern=my-image_@v.verity
+MatchPattern=my-image_@v.root-x86-64-verity.raw
 
 [Target]
 Type=partition

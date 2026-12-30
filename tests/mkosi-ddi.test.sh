@@ -105,6 +105,16 @@ grep -qF 'Checksum=yes' "$root/examples/mkosi-ddi/mkosi.conf" || fail "checksums
 grep -qF 'Distribution=custom' "$root/examples/mkosi-ddi/mkosi.conf" || fail "mkosi can install packages"
 grep -qF 'Packages=' "$root/examples/mkosi-ddi/mkosi.conf" || fail "package installation is not disabled"
 
+# mkosi appends _<ImageVersion> only to its default output name, and repart adds
+# the partition type to each split file name.
+! grep -q '^Output=' "$root/examples/mkosi-ddi/mkosi.conf" || fail "Output= drops the version from file names"
+grep -qxF 'MatchPattern=my-image_@v.root-x86-64.raw' \
+    "$root/examples/mkosi-ddi/sysupdate.d/10-root.transfer" || fail "root transfer misses the split file name"
+grep -qxF 'MatchPattern=my-image_@v.root-x86-64-verity.raw' \
+    "$root/examples/mkosi-ddi/sysupdate.d/20-verity.transfer" || fail "verity transfer misses the split file name"
+grep -qF -- "-name 'my-image*.root-x86-64.raw'" "$workflow" \
+    || fail "workflow does not look for the split root partition"
+
 bash "$root/scripts/check-examples.sh" mkosi-ddi >/dev/null \
     || fail "check-examples.sh does not cover the DDI example"
 

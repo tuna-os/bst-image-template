@@ -81,7 +81,7 @@ done
 }
 source_url="http://127.0.0.1:$(cat "$port_file")/my-image/"
 
-for spec in "10-root:root.raw" "20-verity:verity" "30-uki:efi"; do
+for spec in "10-root:root-x86-64.raw" "20-verity:root-x86-64-verity.raw" "30-uki:efi"; do
     name="${spec%%:*}"
     suffix="${spec#*:}"
     sed -i "s|^Path=https://updates.example.invalid/my-image/$|Path=$source_url|" \
@@ -96,7 +96,7 @@ done
 printf 'synthetic v1 root\n' > "$target_root/sysupdate/root/my-image_1-root"
 printf 'synthetic v1 verity\n' > "$target_root/sysupdate/verity/my-image_1-verity"
 printf 'synthetic v1 UKI\n' > "$target_root/sysupdate/uki/my-image_1.efi"
-(cd "$source_dir" && sha256sum my-image_2.root.raw my-image_2.verity my-image_2.efi > SHA256SUMS)
+(cd "$source_dir" && sha256sum my-image_2.root-x86-64.raw my-image_2.root-x86-64-verity.raw my-image_2.efi > SHA256SUMS)
 
 before="$(find "$target_root/sysupdate" -type f -print0 | sort -z | xargs -0 sha256sum)"
 candidate="$("$sysupdate" \
