@@ -13,7 +13,7 @@ git -C "$tmp" add -A
 git -C "$tmp" -c user.name=test -c user.email=test@example.invalid \
     -c commit.gpgsign=false commit -qm setup
 
-for t in setup iso-tools-cached; do
+for t in setup iso-tools-cached mkosi-ddi mkosi-ddi-boot-test; do
     bash "$tmp/tests/$t.test.sh" || { echo "FAIL: $t.test.sh after setup" >&2; exit 1; }
 done
 echo ok

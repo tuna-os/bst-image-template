@@ -71,6 +71,8 @@ jobs:
           bash tests/check-cache.test.sh
           tests/layer.test.sh
           tests/just-bst-args.test.sh
+          bash tests/mkosi-ddi.test.sh
+          bash tests/mkosi-ddi-boot-test.test.sh
 
       - name: Check that this repository is set up
         id: setup
