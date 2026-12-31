@@ -72,7 +72,7 @@ if [ -d files/custom/usr/share/my-image ] && [ "$image" != my-image ]; then
 fi
 
 # Put the real names in the docs, so their commands can be pasted as they are.
-for doc in README.md docs/iso.md docs/signing.md docs/layered.md; do
+for doc in README.md docs/iso.md docs/signing.md docs/layered.md docs/e2e.md; do
     [ -f "$doc" ] || continue
     sed -i -e "s|<owner>/<image>|${owner}/${image}|g" \
         -e "s|\\\\<image>|${image}|g" \
