@@ -9,14 +9,14 @@ logs (`install-serial.log`, `disk-serial.log`) are saved alongside the PNGs.
 
 ```sh
 just iso-local                      # or `just iso` for the published image
-just e2e-install .build-iso/my-image-live.iso e2e-out
+just e2e-install .build-iso/<image>-live.iso e2e-out
 ```
 
 `scripts/e2e-screenshots.sh` (`just e2e-screenshots`) is a simpler timed
 capture for any disk image or ISO:
 
 ```sh
-just e2e-screenshots .build-iso/out.iso e2e-out
+just e2e-screenshots .build-iso/<image>-live.iso e2e-out
 ```
 
 `e2e-install.py` uses KVM automatically when `/dev/kvm` is writable, and locates

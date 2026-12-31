@@ -49,9 +49,12 @@ has elements/custom/signing.bst "  key-name: cool-image"
 has Justfile 'BUILD_IMAGE_NAME", "cool-image'
 [ -d "$tmp/r/files/custom/usr/share/cool-image" ] || fail "share dir not renamed"
 [ ! -d "$tmp/r/files/custom/usr/share/my-image" ] || fail "old share dir remains"
-if (cd "$tmp/r" && grep -qF '<image>' README.md docs/iso.md docs/signing.md docs/layered.md); then
+if (cd "$tmp/r" && grep -qF '<image>' README.md docs/iso.md docs/signing.md docs/layered.md docs/e2e.md); then
   fail "doc placeholders remain"
 fi
+has docs/e2e.md "just e2e-install .build-iso/cool-image-live.iso e2e-out"
+has docs/e2e.md "just e2e-screenshots .build-iso/cool-image-live.iso e2e-out"
+if grep -qF my-image-live.iso "$tmp/r/docs/e2e.md"; then fail "docs/e2e.md names my-image-live.iso"; fi
 
 # Inference from an HTTPS and an SSH remote; default title.
 fresh
