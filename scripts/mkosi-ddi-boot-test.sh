@@ -63,7 +63,7 @@ timeout --foreground --signal=TERM --kill-after=10s "${timeout_seconds}s" \
     -machine "$machine" -cpu "$cpu" -smp 2 -m 4096 \
     -drive "if=pflash,format=raw,unit=0,readonly=on,file=$code" \
     -drive "if=pflash,format=raw,unit=1,file=$vars" \
-    -drive "if=none,id=ddi,format=raw,file=${images[0]}" \
+    -drive "if=none,id=ddi,format=raw,snapshot=on,file=${images[0]}" \
     -device virtio-blk-pci,drive=ddi,bootindex=1 \
     -nic none -display none -serial "file:$serial_log" -monitor none -no-reboot \
     >"$qemu_log" 2>&1
