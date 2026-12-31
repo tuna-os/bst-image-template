@@ -24,8 +24,9 @@ iso_source_date_epoch := "1321009871"
 
 # The image the ISO installs and the reference the installed system follows
 # for updates. IMAGE is anything skopeo reads (docker://..., oci:...,
-# containers-storage:...). ORIGIN is registry/name:tag. Both default to
-# IMAGE_REF in elements/custom/os-release.bst, with the :latest tag.
+# containers-storage:...). ORIGIN is registry/name:tag. IMAGE defaults to
+# IMAGE_REF in elements/custom/os-release.bst, with the :latest tag. ORIGIN
+# defaults to a docker:// IMAGE (:latest if it has no tag), else to IMAGE_REF.
 # Build a live ISO from your published image
 [group('iso')]
 iso image="" origin="":
@@ -41,7 +42,13 @@ iso image="" origin="":
     [ -n "$image" ] || image="docker://${published}"
     if [ -z "$origin" ]; then
         case "$image" in
-            docker://*:*) origin="${image#docker://}" ;;
+            docker://*)
+                origin="${image#docker://}"
+                # A colon before the last / is a registry port, not a tag.
+                case "${origin##*/}" in
+                    *:*|*@*) ;;
+                    *) origin="${origin}:latest" ;;
+                esac ;;
             *) origin="$published" ;;
         esac
     fi
