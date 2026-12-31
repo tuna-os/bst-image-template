@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# `just iso` stops before any build when the caches do not have the ISO tools.
+# `just iso` stops before any build when the caches do not have the ISO tools,
+# and picks the update origin of the image it copies.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -30,10 +31,10 @@ echo "skopeo $*" >> "$CALLS"
 EOS
 chmod +x "$tmp/bin/just" "$tmp/bin/skopeo"
 
-run_iso() {
+run_iso() { # show-fixture show-status [image [origin]]
     : > "$tmp/calls"
     BUILD_IMAGE_NAME=my-image CALLS="$tmp/calls" PULL_STATUS="${PULL_STATUS:-0}" SHOW_FIXTURE="$1" SHOW_STATUS="${2:-0}" PATH="$tmp/bin:$PATH" \
-        "$real_just" --justfile "$tmp/project/Justfile" iso > "$tmp/output" 2>&1
+        "$real_just" --justfile "$tmp/project/Justfile" iso "${@:3}" > "$tmp/output" 2>&1
 }
 
 fail() { echo "FAIL: $1" >&2; cat "$tmp/output" "$tmp/calls" >&2; exit 1; }
@@ -74,4 +75,29 @@ grep -qF "bst artifact pull --deps run dakota.bst:iso/tools.bst" "$tmp/calls" ||
 grep -qF "bst artifact show --deps run dakota.bst:iso/tools.bst" "$tmp/calls" || fail "no cache check"
 if grep -q '^bst build ' "$tmp/calls"; then fail "a build can compile from source"; fi
 test -f "$tmp/project/.build-iso/my-image-live.iso" || fail "no ISO"
+# expect_origin ORIGIN [image [origin]]
+expect_origin() {
+    run_iso "$tmp/cached" 0 "${@:2}" || fail "just iso failed (${*:2})"
+    grep -qE "^skopeo copy .* oci:\.build-iso/image:$1\$" "$tmp/calls" || fail "origin is not $1 (${*:2})"
+}
+# expect_bad_origin image
+expect_bad_origin() {
+    if run_iso "$tmp/cached" 0 "$1"; then fail "just iso accepted $1"; fi
+    grep -qF "ERROR: ORIGIN must be registry/name:tag" "$tmp/output" || fail "no clear message ($1)"
+    if grep -q '^skopeo ' "$tmp/calls"; then fail "copied $1"; fi
+}
+
+# Not a fixed name: tests/after-setup.test.sh runs this after scripts/setup.sh.
+published=$(sed -n 's|^ *IMAGE_REF: *"[^"]*docker://\([^"]*\)".*|\1|p' \
+    "$tmp/project/elements/custom/os-release.bst" | head -1):latest
+expect_origin ghcr.io/other/img:latest docker://ghcr.io/other/img
+expect_origin ghcr.io/other/img:testing docker://ghcr.io/other/img:testing
+expect_origin "$published"
+expect_origin "$published" oci:some/dir
+expect_origin ghcr.io/me/img:stable docker://ghcr.io/other/img ghcr.io/me/img:stable
+expect_origin ghcr.io/me/img:stable docker://ghcr.io/other/img@sha256:0123 ghcr.io/me/img:stable
+expect_bad_origin docker://ghcr.io/other/img@sha256:0123
+# A registry port is not a tag, and ORIGIN cannot have one.
+expect_bad_origin docker://localhost:5000/other/img
+grep -qF "'localhost:5000/other/img:latest'" "$tmp/output" || fail "port taken for a tag"
 echo PASS
